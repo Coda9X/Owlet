@@ -17,6 +17,7 @@ logger = logging.getLogger(__name__)
 
 MAX_BYTES = 20 * 1024 * 1024
 MAX_PIXELS = 40_000_000
+MAX_IMAGE_DIMENSION = 1024
 FORMATS = {"JPEG": "jpeg", "PNG": "png", "WEBP": "webp"}
 EXTENSIONS = {"jpeg": "jpg", "png": "png", "webp": "webp"}
 
@@ -57,7 +58,7 @@ def validate_options(data):
             raise MediaError("گزینه‌های تنظیمات نامعتبرند.")
     if data.get("output_format") not in EXTENSIONS:
         raise MediaError("قالب خروجی نامعتبر است.")
-    for key, low, high in (("quality", 1, 100), ("max_width", 64, 8192)):
+    for key, low, high in (("quality", 1, 100), ("max_width", 64, MAX_IMAGE_DIMENSION)):
         if type(data.get(key)) is not int or not low <= data[key] <= high:
             raise MediaError("کیفیت یا عرض نامعتبر است.")
     sizes = data.get("sizes")
@@ -136,8 +137,10 @@ def save_media(upload, alt="", optimize=None, generate_sizes=None):
     generate_sizes = config.generate_sizes if generate_sizes is None else generate_sizes
     image, source_format = decode_image(upload)
     fmt = config.output_format if optimize else source_format
+    # Apply the dimension limit even when optional compression is disabled.
+    image = resize(image, MAX_IMAGE_DIMENSION, MAX_IMAGE_DIMENSION)
     if optimize:
-        image = resize(image, config.max_width)
+        image = resize(image, min(config.max_width, MAX_IMAGE_DIMENSION))
     quality = config.quality if optimize else 95
     outputs = {"original": (image.width, image.height, encode(image, fmt, quality, optimize))}
     if generate_sizes:

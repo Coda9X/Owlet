@@ -1,0 +1,13 @@
+/* Shared tooltip surface. */
+.ui-tooltip {
+  position:fixed; inset:auto; margin:0; z-index:200;
+  max-width:calc(100vw - 16px); padding:4px 9px;
+  border:1px solid transparent; border-radius:6px;
+  background:#0f172a; color:#f8fafc;
+  font:500 12px/1.4 var(--font-sans, system-ui);
+  box-shadow:0 6px 16px rgb(15 23 42 / 22%);
+  pointer-events:none; direction:rtl; overflow-wrap:anywhere;
+}
+.ui-tooltip[hidden] { display:none; }
+[data-theme="dark"] .ui-tooltip { background:#1e293b; border-color:#334155; }
+.ui-tooltip:not([hidden]):has(.keycaps) { display:flex; align-items:center; gap:7px; }

@@ -24,3 +24,23 @@
     .skel--input { height: 38px; width: 100%; border-radius: var(--radius-md); }
     .skel--avatar { width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0; }
     .skel--thumb { width: 100%; height: 90px; border-radius: var(--radius-md); }
+
+/* Shape and layout utilities shared by all loading views. */
+.skel { display:block; }
+.skel--shape-rectangle { width:100%; height:16px; }
+.skel--shape-square, .skel--shape-circle {
+  width:40px; aspect-ratio:1; flex:none;
+}
+.skel--shape-circle, .skel--shape-avatar { border-radius:50%; }
+.skel--shape-line { width:100%; height:12px; }
+.skel--shape-title { width:55%; height:16px; }
+.skel--shape-avatar { width:42px; height:42px; flex:none; }
+.skel--shape-thumb { width:100%; height:90px; border-radius:var(--radius-md); }
+.skel-box {
+  display:flex; flex-direction:column; gap:8px; padding:16px;
+  border:1px solid var(--border-default); border-radius:var(--radius-md);
+}
+.skel-box--row { flex-direction:row; align-items:center; }
+@media (prefers-reduced-motion:reduce) {
+  .skel::after { animation:none; }
+}

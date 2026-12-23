@@ -1,0 +1,27 @@
+/* Shared drawer layout. Motion is defined in motion.css. */
+.panel-drawer {
+  position:fixed; inset:0 auto 0 0; margin:0;
+  width:min(var(--drawer-width, 432px), 100vw); max-width:100vw;
+  height:100dvh; max-height:100dvh; padding:0;
+  border:0; border-right:1px solid var(--border-default);
+  background:var(--bg-surface); color:var(--text-primary);
+}
+.panel-drawer[open] { display:flex; flex-direction:column; }
+.panel-drawer > header {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  flex:none; padding:16px 18px; border-bottom:1px solid var(--border-default);
+}
+.panel-drawer h2 { margin:0; font-size:16px; }
+.panel-drawer__body { flex:1; min-height:0; overflow:auto; }
+.drawer {
+  position:fixed; inset:0; z-index:160; display:flex; justify-content:flex-start;
+  direction:ltr;
+}
+.drawer[data-side="right"] { justify-content:flex-end; }
+.drawer__backdrop { position:absolute; inset:0; background:var(--backdrop); }
+.drawer__panel {
+  position:relative; z-index:1; width:min(var(--drawer-width, 400px), 100vw);
+  height:100%; display:flex; flex-direction:column;
+  background:var(--bg-surface); border-right:1px solid var(--border-default); direction:rtl;
+}
+.notification-drawer { --drawer-width:400px; }

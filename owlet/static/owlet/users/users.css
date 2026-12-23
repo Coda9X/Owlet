@@ -537,27 +537,6 @@
     [data-theme="light"] .sun, [data-theme="dark"] .moon { display: none; }
 
     
-    [data-tip] { position: relative; }
-    [data-tip]::after {
-      content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 50%;
-      transform: translateX(-50%) translateY(-3px); background: #0F172A; color: #F8FAFC;
-      font-size: 11px; font-weight: 500; padding: 4px 9px; border-radius: 6px; white-space: nowrap;
-      box-shadow: 0 6px 16px rgba(15,23,42,0.22); opacity: 0; visibility: hidden; pointer-events: none;
-      transition: opacity 150ms var(--ease), transform 150ms var(--ease), visibility 150ms; z-index: 150;
-    }
-    [data-theme="dark"] [data-tip]::after { background: #1E293B; border: 1px solid #334155; }
-    [data-tip]:hover, [data-tip]:focus-visible { z-index: 60; }
-    [data-tip]:hover::after, [data-tip]:focus-visible::after { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); z-index: 200; }
-    label[for="sidebar-collapse"][data-tip]::after { content: "بستن"; left: auto; right: 0; transform: translateY(-3px); }
-    label[for="sidebar-collapse"][data-tip]:hover::after { transform: translateY(0); }
-    #sidebar-collapse:checked ~ .workspace > header label[for="sidebar-collapse"][data-tip]::after { content: "بازکردن"; }
-    footer [data-tip]::after { top: auto; bottom: calc(100% + 8px); left: 0; transform: translateY(3px); }
-    footer [data-tip]:hover::after { transform: translateY(0); }
-    .table tbody tr:last-child [data-tip]::after { top: auto; bottom: calc(100% + 8px); transform: translateX(-50%) translateY(3px); }
-    .table tbody tr:last-child [data-tip]:hover::after,
-    .table tbody tr:last-child [data-tip]:focus-visible::after { transform: translateX(-50%) translateY(0); }
-
-    
     main {
       padding: 24px; max-width: 1320px; width: 100%; margin-inline: auto;
       display: flex; flex-direction: column; gap: 18px;
@@ -723,14 +702,6 @@
     .user-handle { font-weight: 600; color: var(--text-primary); direction: ltr; text-align: right; unicode-bidi: isolate; }
     .user-contact { font-size: 11.5px; color: var(--text-muted); direction: ltr; text-align: right; unicode-bidi: isolate; }
 
-    .badge {
-      display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px;
-      border-radius: var(--radius-full); font-size: 12px; font-weight: 500; border: 1px solid transparent;
-    }
-    .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-    .badge--plain::before { display: none; }
-    .badge--success { background: var(--success-bg); color: var(--success-text); border-color: var(--success-border); }
-    .badge--warning { background: var(--warning-bg); color: var(--warning-text); border-color: var(--warning-border); }
 
     .status-icon {
       display: inline-flex; align-items: center; justify-content: center;
@@ -757,8 +728,6 @@
     }
     .field__error.is-visible { display: block; }
     .field__hint { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
-    .badge--info { background: var(--info-bg); color: var(--info-text); border-color: var(--info-border); }
-    .badge--neutral { background: var(--bg-subtle); color: var(--text-secondary); border-color: var(--border-default); }
 
     .row-actions { display: inline-flex; align-items: center; gap: 4px; }
 

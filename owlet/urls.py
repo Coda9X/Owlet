@@ -2,10 +2,11 @@ from django.urls import path, re_path
 from django.conf import settings
 from django.conf.urls.static import static
 
-from . import panel, media_views
+from . import panel, media_views, media_uploads
 
 urlpatterns = [
     path("panel/api/media/", media_views.media_list),
+    path("panel/api/media/upload/", media_uploads.upload_chunk),
     path("panel/api/media/settings/", media_views.media_settings),
     path("panel/api/media/<uuid:pk>/", media_views.media_detail),
     path("panel/settings/operations/", panel.shell),

@@ -1,0 +1,111 @@
+"""Temporary, authenticated chunk uploads for paced gallery transfers."""
+import os
+import tempfile
+import time
+import uuid
+from pathlib import Path
+
+from django.core import signing
+from django.core.files import File
+from django.http import JsonResponse
+from django.views.decorators.http import require_http_methods
+
+from .media_service import MAX_BYTES, MediaError, save_media
+from .media_views import allowed, denied, error, serialize
+
+CHUNK_BYTES = 10 * 1024
+SALT = "owlet.gallery.upload"
+LIFETIME = 7200
+
+
+def upload_dir():
+    path = Path(tempfile.gettempdir()) / "owlet-gallery-uploads"
+    path.mkdir(mode=0o700, exist_ok=True)
+    return path
+
+
+def cleanup_expired(directory):
+    cutoff = time.time() - LIFETIME
+    for path in directory.glob("*.part"):
+        try:
+            if path.stat().st_mtime < cutoff:
+                path.unlink()
+        except OSError:
+            pass
+
+
+@require_http_methods(["POST", "PUT", "DELETE"])
+def upload_chunk(request):
+    if not allowed(request, "add_media"):
+        return denied(request)
+    directory = upload_dir()
+    token = request.headers.get("X-Upload-Token", "")
+    if request.method == "POST" and not token:
+        import json
+        try:
+            data = json.loads(request.body)
+            size = data["size"]
+            if type(size) is not int or not 0 < size <= MAX_BYTES:
+                raise ValueError
+            if any(type(data.get(k)) is not bool for k in ("optimize", "generate_sizes")):
+                raise ValueError
+        except (ValueError, KeyError, TypeError):
+            return error("مشخصات آپلود نامعتبر است.")
+        cleanup_expired(directory)
+        ident = uuid.uuid4().hex
+        path = directory / (ident + ".part")
+        try:
+            with path.open("xb"):
+                pass
+        except FileExistsError:
+            return error("دوباره تلاش کنید.", 409)
+        token = signing.dumps({"id": ident, "user": request.user.pk, "size": size,
+                               "optimize": data["optimize"], "generate_sizes": data["generate_sizes"]},
+                              salt=SALT)
+        return JsonResponse({"token": token, "chunk_size": CHUNK_BYTES})
+    try:
+        info = signing.loads(token, salt=SALT, max_age=LIFETIME)
+        if info["user"] != request.user.pk:
+            return denied(request)
+        path = directory / (uuid.UUID(hex=info["id"]).hex + ".part")
+    except (signing.BadSignature, ValueError, KeyError, TypeError):
+        return error("نشست آپلود نامعتبر یا منقضی شده است.", 400)
+    lock = path.with_suffix(".lock")
+    try:
+        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        os.close(fd)
+    except FileExistsError:
+        return error("آپلود هم‌زمان مجاز نیست.", 409)
+    try:
+        if not path.exists():
+            return error("نشست آپلود پیدا نشد.", 404)
+        if request.method == "DELETE":
+            path.unlink()
+            return JsonResponse({"ok": True})
+        if request.method == "PUT":
+            try:
+                offset = int(request.headers.get("X-Upload-Offset", "-1"))
+                length = int(request.META.get("CONTENT_LENGTH") or "0")
+            except ValueError:
+                return error("بخش آپلود نامعتبر است.")
+            if not 0 < length <= CHUNK_BYTES or offset != path.stat().st_size or offset + length > info["size"]:
+                return error("اندازه یا ترتیب بخش آپلود نامعتبر است.", 409)
+            content = request.body
+            if len(content) != length:
+                return error("بخش آپلود ناقص است.")
+            with path.open("ab") as stream:
+                stream.write(content)
+            return JsonResponse({"received": offset + length})
+        if path.stat().st_size != info["size"]:
+            return error("آپلود کامل نشده است.", 409)
+        try:
+            with path.open("rb") as stream:
+                media = save_media(File(stream, name="upload"), optimize=info["optimize"],
+                                   generate_sizes=info["generate_sizes"])
+            return JsonResponse(serialize(media), status=201)
+        except MediaError as exc:
+            return error(str(exc))
+        finally:
+            path.unlink(missing_ok=True)
+    finally:
+        lock.unlink(missing_ok=True)

@@ -852,30 +852,6 @@
         display: flex;
       }
       
-      #sidebar-collapse:checked ~ aside nav > section > ul > li > a[data-label]::after {
-        content: attr(data-label);
-        position: absolute;
-        inset-inline-start: calc(100% + 12px);
-        top: 50%;
-        transform: translateY(-50%) translateX(4px);
-        background: #0F172A;
-        color: #F8FAFC;
-        font-size: 12px;
-        font-weight: 500;
-        padding: 5px 10px;
-        border-radius: 7px;
-        white-space: nowrap;
-        box-shadow: var(--shadow-sm);
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity var(--fast), transform var(--fast);
-        z-index: 70;
-      }
-      #sidebar-collapse:checked ~ aside nav > section > ul > li > a[data-label]:hover::after {
-        opacity: 1;
-        transform: translateY(-50%) translateX(0);
-      }
-      
       #sidebar-collapse:checked ~ .workspace > header label[for="sidebar-collapse"] svg {
         transform: rotate(180deg);
       }
@@ -905,18 +881,6 @@
       transition: border-color var(--fast), box-shadow var(--fast);
     }
     .search-pill:hover { border-color: var(--border-strong); color: var(--text-secondary); }
-    .search-pill kbd {
-      margin-inline-start: auto;
-      font-family: ui-monospace, monospace;
-      font-size: 10px;
-      font-weight: 600;
-      padding: 1px 6px;
-      border-radius: 5px;
-      border: 1px solid var(--border-default);
-      background: var(--bg-surface);
-      color: var(--text-muted);
-      direction: ltr;
-    }
     .bell-btn { position: relative; }
     .bell-btn::before {
       content: "";
@@ -1026,69 +990,6 @@
 
     .mobile-toggle { display: none; }
     .v-sep { width: 1px; height: 20px; background: var(--border-default); }
-
-    
-    [data-tip] {
-      position: relative;
-    }
-    [data-tip]::after {
-      content: attr(data-tip);
-      position: absolute;
-      top: calc(100% + 8px);
-      left: 50%;
-      transform: translateX(-50%) translateY(-3px);
-      background: #0F172A;
-      color: #F8FAFC;
-      font-size: 11px;
-      font-weight: 500;
-      line-height: 1.4;
-      padding: 4px 9px;
-      border-radius: 6px;
-      white-space: nowrap;
-      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.22);
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-      transition: opacity 150ms var(--ease), transform 150ms var(--ease), visibility 150ms;
-      z-index: 150;
-    }
-    [data-theme="dark"] [data-tip]::after {
-      background: #1E293B;
-      border: 1px solid #334155;
-    }
-    [data-tip]:hover::after,
-    [data-tip]:focus-visible::after {
-      opacity: 1;
-      visibility: visible;
-      transform: translateX(-50%) translateY(0);
-    }
-    
-    label[for="sidebar-collapse"][data-tip]::after {
-      content: "بستن";
-      left: auto;
-      right: 0;
-      transform: translateY(-3px);
-    }
-    label[for="sidebar-collapse"][data-tip]:hover::after,
-    label[for="sidebar-collapse"][data-tip]:focus-visible::after {
-      transform: translateY(0);
-    }
-    #sidebar-collapse:checked ~ .workspace > header label[for="sidebar-collapse"][data-tip]::after {
-      content: "بازکردن";
-    }
-
-    
-    footer [data-tip]::after {
-      top: auto;
-      bottom: calc(100% + 8px);
-      left: 0;
-      right: auto;
-      transform: translateY(3px);
-    }
-    footer [data-tip]:hover::after,
-    footer [data-tip]:focus-visible::after {
-      transform: translateY(0);
-    }
 
     
     .order-avatar {

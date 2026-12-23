@@ -810,34 +810,20 @@ const edgeToggle = document.createElement("div");
 edgeToggle.setAttribute("role", "button");
 edgeToggle.className = "sidebar-edge-toggle";
 edgeToggle.tabIndex = -1;
-const edgeTip = document.createElement("div");
-edgeTip.className = "sidebar-edge-tip";
-edgeTip.setAttribute("role", "tooltip");
-edgeTip.hidden = true;
-const edgeTipLabel = document.createElement("span");
-const edgeTipShortcut = PanelShortcuts.renderNamed(document.createElement("span"), "sidebar");
-edgeTip.append(edgeTipLabel, edgeTipShortcut);
-document.body.append(edgeToggle, edgeTip);
+edgeToggle.dataset.tipManual = "";
+edgeToggle.dataset.shortcut = "sidebar";
+document.body.append(edgeToggle);
 let edgePoint = null;
 let edgeTipTimer;
-let edgeTipMotion;
-function positionEdgeTip() {
-    if (!edgePoint || edgeTip.hidden) return;
-    const workspace = document.querySelector(".workspace");
-    const edge = workspace.getBoundingClientRect().right;
-    edgeTip.style.left = Math.max(8, edge - edgeTip.offsetWidth - 12) + "px";
-    edgeTip.style.top = Math.max(8, Math.min(innerHeight - edgeTip.offsetHeight - 8, edgePoint.y + 8)) + "px";
-}
 function hideEdgeTip() {
     clearTimeout(edgeTipTimer);
-    edgeTipMotion?.cancel();
-    edgeTipMotion = null;
     edgeToggle.classList.remove("is-highlighted");
-    edgeTip.hidden = true;
+    if (edgePoint) PanelTooltips.hide();
+    edgePoint = null;
 }
 function updateEdgeLabel() {
     edgeToggle.setAttribute("aria-label", sidebarToggle.checked ? "باز کردن منو" : "بستن منو");
-    edgeTipLabel.textContent = sidebarToggle.checked ? "کلیک برای باز کردن" : "کلیک برای بستن";
+    edgeToggle.dataset.tip = sidebarToggle.checked ? "کلیک برای باز کردن" : "کلیک برای بستن";
 }
 function toggleSidebar() {
     sidebarToggle.checked = !sidebarToggle.checked;
@@ -859,17 +845,10 @@ document.addEventListener("pointermove", event => {
         updateEdgeLabel();
         edgeToggle.classList.add("is-highlighted");
         edgeTipTimer = setTimeout(() => {
-            edgeTip.hidden = false;
-            positionEdgeTip();
-            const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-            const easeOut = getComputedStyle(edgeTip).getPropertyValue("--ease-out").trim();
-            edgeTipMotion = edgeTip.animate([
-                {opacity:0, transform:reduced ? "none" : "translateX(6px)"},
-                {opacity:1, transform:"none"}
-            ], {duration:150, easing:easeOut || "cubic-bezier(0.23, 1, 0.32, 1)"});
+            if (edgePoint) PanelTooltips.show(edgeToggle, {point:edgePoint});
         }, 500);
     }
-    positionEdgeTip();
+    if (!document.querySelector("#uiTooltip")?.hidden && edgeToggle.hasAttribute("aria-describedby")) PanelTooltips.reposition(edgePoint);
 }, {passive:true});
 document.documentElement.addEventListener("pointerleave", hideEdgeTip);
 edgeToggle.addEventListener("pointercancel", hideEdgeTip);

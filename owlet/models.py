@@ -67,7 +67,7 @@ class MediaSettings(models.Model):
     generate_sizes = models.BooleanField(default=True)
     output_format = models.CharField(max_length=5, choices=Format.choices, default=Format.WEBP)
     quality = models.PositiveSmallIntegerField(default=80)
-    max_width = models.PositiveIntegerField(default=2560)
+    max_width = models.PositiveIntegerField(default=1024)
     sizes = models.JSONField(default=default_media_sizes)
 
     @classmethod

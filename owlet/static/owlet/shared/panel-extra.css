@@ -145,25 +145,6 @@ body:has(> .modal.is-open) { overflow:hidden }
 @media (prefers-reduced-motion:reduce) {
   .password-strength i { transition:none }
 }
-.has-ui-tooltips [data-tip]::after { content:none !important; }
-.ui-tooltip {
-  position:fixed;
-  z-index:200;
-  max-width:calc(100vw - 16px);
-  padding:4px 9px;
-  border:1px solid transparent;
-  border-radius:6px;
-  background:#0f172a;
-  color:#f8fafc;
-  font-size:12px;
-  font-weight:500;
-  line-height:1.4;
-  box-shadow:0 6px 16px rgba(15,23,42,.22);
-  pointer-events:none;
-  direction:rtl;
-  overflow-wrap:anywhere;
-}
-[data-theme="dark"] .ui-tooltip { background:#1e293b; border-color:#334155; }
 .pager__btn.is-active:disabled { opacity:1; cursor:default; }
 .navigation-loading #totalUsers,
 .navigation-loading #activeUsers,
@@ -374,30 +355,10 @@ html, body { height:100%; overflow:hidden }
 .breadcrumb-ghost {
   position:fixed; z-index:150; pointer-events:none; white-space:nowrap;
 }
-.notification-drawer {
-  position:fixed; inset:0 auto 0 0; margin:0; width:min(400px, 100vw);
-  height:100dvh; max-height:100dvh; max-width:100vw; padding:0;
-  color:var(--text-primary); background:var(--bg-surface);
-  border:0; border-inline-start:1px solid var(--border-default);
-  box-shadow:var(--shadow-flyout); transform:translateX(-100%);
-  transition:transform 260ms cubic-bezier(.2,.7,.2,1), display 260ms allow-discrete, overlay 260ms allow-discrete;
-}
-.notification-drawer[open] { transform:translateX(0); }
-@starting-style {
-  .notification-drawer[open] { transform:translateX(-100%); }
-}
-.notification-drawer::backdrop { background:rgba(0,0,0,.42); }
-.notification-drawer > header {
-  display:flex; align-items:center; justify-content:space-between; gap:12px;
-  padding:16px; border-bottom:1px solid var(--border-default);
-}
-.notification-drawer h2 { margin:0; font-size:16px; }
 .notification-list { padding:12px; overflow-y:auto; height:calc(100% - 68px); }
 .notification-list .notification-entry { padding:12px; font-size:13px; }
 .notification-empty { color:var(--text-muted); text-align:center; padding:24px 0; }
-@media (prefers-reduced-motion: reduce) {
-  .notification-drawer { transition:none; }
-}
+
 
 body > aside > header .sidebar-actions {
   display:flex; flex-direction:row; flex-wrap:nowrap; align-items:center; gap:6px; margin-inline-start:auto; flex:0 0 auto;
@@ -798,24 +759,9 @@ body > .workspace::-webkit-scrollbar-thumb:hover { background:var(--scrollbar-th
 #sidebar-collapse:checked ~ .sidebar-edge-toggle {
   inset-inline-start:calc(var(--sidebar-rail-w) + 3px);
 }
-.sidebar-edge-tip {
-  position:fixed;
-  z-index:201;
-  pointer-events:none;
-  display:flex;
-  align-items:center;
-  gap:8px;
-  padding:5px 9px;
-  border:1px solid var(--border-default);
-  border-radius:8px;
-  background:var(--bg-surface);
-  color:var(--text-primary);
-  box-shadow:0 3px 12px #0002;
-  font:500 12px/1.5 var(--font-sans);
-}
-.sidebar-edge-tip[hidden] { display:none; }
+
 @media (max-width:1024px) {
-  .sidebar-edge-toggle, .sidebar-edge-tip { display:none; }
+  .sidebar-edge-toggle { display:none; }
 }
 body.signed-out .sidebar-edge-toggle { display:none; }
 
@@ -830,20 +776,6 @@ body:has(.sidebar-edge-toggle.is-highlighted) > .workspace {
   border-color:var(--scrollbar-thumb-hover);
 }
 
-.sidebar-edge-tip {
-  background:#fff;
-  color:#30343b;
-  border:1px solid #e3e5e8;
-  border-radius:9px;
-  box-shadow:0 2px 5px #0002;
-  gap:8px;
-  padding:6px 9px;
-}
-.sidebar-edge-tip > span:last-child {
-  display:flex;
-  direction:ltr;
-  gap:3px;
-}
 body:has(.sidebar-edge-toggle.is-highlighted) > .workspace {
   border-color:var(--border-default);
   border-inline-start-color:var(--scrollbar-thumb-hover);
@@ -876,16 +808,6 @@ body.is-resizing-sidebar > .workspace {
     box-shadow:none;
   }
 }
-.sidebar-edge-tip {
-  direction:rtl;
-  transform-origin:right top;
-  gap:7px;
-  padding:6px 9px;
-  border-radius:9px;
-  white-space:nowrap;
-  box-shadow:0 2px 5px rgb(0 0 0 / 14%);
-}
-
 /* Fade the resize indicator over the first and last fifth of the edge. */
 @media (min-width:1025px) {
   body:not(.signed-out):has(.sidebar-edge-toggle.is-highlighted) > .workspace,
@@ -1048,13 +970,6 @@ body > aside > footer > .logout-btn {
     align-self:flex-start;
   }
 }
-[data-theme="dark"] .sidebar-edge-tip {
-  background:#1e293b;
-  color:#e2e8f0;
-  border-color:#334155;
-  box-shadow:0 2px 6px rgb(0 0 0 / 35%);
-}
-
 /* A wider hit area keeps the visible line on the workspace boundary. */
 @media (min-width:1025px) and (hover:hover) and (pointer:fine) {
   .sidebar-edge-toggle { width:26px; inset-inline-start:calc(var(--sidebar-w) - 3px); }

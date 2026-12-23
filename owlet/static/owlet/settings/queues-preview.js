@@ -1,5 +1,6 @@
 function initializeQueues(moduleRoot) {
 const document = {
+  get activeElement() { return window.document.activeElement; },
   getElementById: id => moduleRoot.querySelector('#' + CSS.escape(id)),
   querySelectorAll: selector => moduleRoot.querySelectorAll(selector),
   addEventListener: (type, handler) => moduleRoot.addEventListener(type, handler),
@@ -336,7 +337,8 @@ const document = {
         } else if (status === "failed") {
           iconHtml = `<span class="q-status__icon"><span class="q-dot-alert"></span></span>`;
         }
-        const pill = `<span class="q-status q-status--${status}${popCls}">${iconHtml}<span>${meta.label}</span></span>`;
+        const tone = {processing:"info", pending:"warning", paused:"neutral", done:"success", failed:"danger"}[status] || "neutral";
+        const pill = `<span class="badge badge--plain badge--status badge--${tone} q-status q-status--${status}${popCls}">${iconHtml}<span>${meta.label}</span></span>`;
         if (opts.withProgress && status === "processing") {
           return `<div class="q-status-stack">${pill}<div class="q-prog" aria-hidden="true"><div class="q-prog__fill"></div></div></div>`;
         }
@@ -732,9 +734,12 @@ const document = {
       });
 
       const drawer = document.getElementById("jobDrawer");
+      let drawerReturnFocus = null;
       function openDrawer(id) {
         const j = jobs.find((x) => x.id === id);
         if (!j) return;
+        const opening = !drawer.classList.contains("is-open");
+        if (opening) drawerReturnFocus = document.activeElement;
         state.drawerId = id;
         document.getElementById("dTaskName").textContent = j.task_name;
         document.getElementById("dStatusWrap").innerHTML = renderStatusPill(j.status, { withProgress: false, popping: state.poppingDone.has(j.id) });
@@ -774,14 +779,25 @@ const document = {
 
         drawer.classList.add("is-open");
         drawer.setAttribute("aria-hidden", "false");
+        if (opening) drawer.querySelector("button[data-close-drawer]").focus();
       }
       function closeDrawer() {
         drawer.classList.remove("is-open");
+        if (drawerReturnFocus?.isConnected) drawerReturnFocus.focus();
+        drawerReturnFocus = null;
         drawer.setAttribute("aria-hidden", "true");
         state.drawerId = null;
       }
       drawer.querySelectorAll("[data-close-drawer]").forEach((el) => el.addEventListener("click", closeDrawer));
       document.addEventListener("keydown", (e) => {
+        if (e.key === "Tab" && drawer.classList.contains("is-open")) {
+          const controls = [...drawer.querySelectorAll(".drawer__panel button:not([disabled]), .drawer__panel a[href], .drawer__panel input:not([disabled])")].filter(el => el.getClientRects().length);
+          if (controls.length && ((e.shiftKey && document.activeElement === controls[0]) ||
+              (!e.shiftKey && document.activeElement === controls[controls.length - 1]))) {
+            e.preventDefault();
+            controls[e.shiftKey ? controls.length - 1 : 0].focus();
+          }
+        }
         if (e.key === "Escape") {
           document.querySelectorAll(".cselect.is-open").forEach((s) => s.classList.remove("is-open"));
           if (drawer.classList.contains("is-open")) closeDrawer();

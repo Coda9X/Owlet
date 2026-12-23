@@ -22,10 +22,16 @@ def denied(request):
 
 
 def serialize(media):
+    files = [{"slug": "original", "key": media.storage_key, "url": default_storage.url(media.storage_key),
+              "width": media.width, "height": media.height, "size": media.size}]
+    for slug, variant in (media.variants or {}).items():
+        if variant.get("key"):
+            files.append({"slug": slug, "key": variant["key"], "url": default_storage.url(variant["key"]),
+                          "width": variant.get("width"), "height": variant.get("height"), "size": variant.get("size")})
     return {"id": str(media.pk), "alt": media.alt, "url": default_storage.url(media.storage_key),
             "thumbnail_url": default_storage.url(media.thumbnail_key or media.storage_key),
             "storage_key": media.storage_key, "width": media.width, "height": media.height,
-            "size": media.size, "variants": media.variants}
+            "size": media.size, "variants": media.variants, "files": files, "created_at": media.created_at.isoformat()}
 
 
 @require_http_methods(["GET", "POST"])
@@ -43,7 +49,12 @@ def media_list(request):
         if fmt not in ("", "webp", "jpeg", "png"):
             return error("فرمت نامعتبر است.")
         if fmt:
-            rows = rows.filter(storage_key__endswith="." + ("jpg" if fmt == "jpeg" else fmt))
+            from django.db.models import Q
+            extensions = ("jpg", "jpeg") if fmt == "jpeg" else (fmt,)
+            condition = Q()
+            for extension in extensions:
+                condition |= Q(storage_key__iendswith="." + extension)
+            rows = rows.filter(condition)
         query = request.GET.get("search", "").strip()[:100]
         if query:
             from django.db.models import Q

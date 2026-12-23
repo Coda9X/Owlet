@@ -1,0 +1,28 @@
+/* Shared badge styles for the entire panel. */
+.badge {
+  display:inline-flex; align-items:center; justify-content:center; align-content:center;
+  text-align:center; gap:5px;
+  box-sizing:border-box; padding:2px 9px; border:1px solid var(--border-default);
+  border-radius:var(--radius-full, 999px); background:var(--bg-subtle);
+  color:var(--text-secondary); font-size:12px; font-weight:500; line-height:1.4;
+  vertical-align:middle; white-space:nowrap;
+}
+.badge::before {
+  content:""; width:6px; height:6px; flex:none; border-radius:50%; background:currentColor;
+}
+.badge--plain::before { display:none; }
+.badge--success { background:var(--success-bg); color:var(--success-text); border-color:var(--success-border); }
+.badge--warning { background:var(--warning-bg); color:var(--warning-text); border-color:var(--warning-border); }
+.badge--info { background:var(--info-bg); color:var(--info-text); border-color:var(--info-border); }
+.badge--danger { background:var(--danger-bg); color:var(--danger-text); border-color:var(--danger-border); }
+.badge--neutral { background:var(--bg-subtle); color:var(--text-secondary); border-color:var(--border-default); }
+.badge--status { min-width:102px; height:27px; padding:0 10px; font-weight:600; gap:6px; }
+.badge--compact { height:22px; padding:0 7px; border-radius:7px; font-size:10px; line-height:14px; gap:4px; }
+.badge--overlay { background:#0f172ab8; color:white; border-color:transparent; backdrop-filter:blur(8px); }
+.badge--overlay.badge--warning { color:#fcd34d; border-color:#fbbf2459; }
+.badge .badge__icon { display:block; width:12px; height:12px; flex:none; }
+.badge__label { display:block; line-height:1; text-align:center; }
+.badge--latin .badge__label {
+  text-box-trim:trim-both;
+  text-box-edge:cap alphabetic;
+}

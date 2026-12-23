@@ -341,38 +341,6 @@
     }
     :scope[data-theme="light"] .sun, :scope[data-theme="dark"] .moon { display: none; }
 
-    /* Custom Tooltips (UI-Kit data-tip — origin-aware & crisp) */
-    [data-tip] { position: relative; }
-    [data-tip]::after {
-      content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 50%;
-      transform: translateX(-50%) translateY(-3px) scale(0.96);
-      transform-origin: top center;
-      background: #0F172A; color: #F8FAFC;
-      font-size: 11px; font-weight: 500; padding: 4px 9px; border-radius: 6px; white-space: nowrap;
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
-      opacity: 0; visibility: hidden; pointer-events: none; z-index: 200;
-      transition: opacity var(--dur-tip) var(--ease-out), transform var(--dur-tip) var(--ease-out), visibility var(--dur-tip);
-    }
-    :scope[data-theme="dark"] [data-tip]::after { background: #1E293B; border: 1px solid #334155; }
-    [data-tip]:hover, [data-tip]:focus-visible { z-index: 60; }
-    [data-tip]:hover::after, [data-tip]:focus-visible::after {
-      opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0) scale(1); z-index: 200;
-    }
-    label[for="sidebar-collapse"][data-tip]::after { content: "بستن"; left: auto; right: 0; transform-origin: top right; transform: translateY(-3px) scale(0.96); }
-    label[for="sidebar-collapse"][data-tip]:hover::after { transform: translateY(0) scale(1); }
-    #sidebar-collapse:checked ~ .workspace > header label[for="sidebar-collapse"][data-tip]::after { content: "بازکردن"; }
-    footer [data-tip]::after { top: auto; bottom: calc(100% + 8px); left: 0; transform-origin: bottom left; transform: translateY(3px) scale(0.96); }
-    footer [data-tip]:hover::after { transform: translateY(0) scale(1); }
-    .table tbody tr:last-child [data-tip]::after {
-      top: auto; bottom: calc(100% + 8px); transform-origin: bottom center;
-      transform: translateX(-50%) translateY(3px) scale(0.96);
-    }
-    .table tbody tr:last-child [data-tip]:hover::after,
-    .table tbody tr:last-child [data-tip]:focus-visible::after { transform: translateX(-50%) translateY(0) scale(1); }
-
-    /* ============================================
-       Page Content — Redesigned Users Surface
-       ============================================ */
     .queues-content {
       flex: 1; padding: 26px 28px 44px; max-width: 1280px; width: 100%; margin: 0 auto;
     }
@@ -575,13 +543,6 @@
     .user-handle { font-weight: 600; color: var(--text-primary); direction: ltr; text-align: right; unicode-bidi: isolate; overflow: hidden; text-overflow: ellipsis; }
     .user-contact { font-size: 11.5px; color: var(--text-muted); direction: ltr; text-align: right; unicode-bidi: isolate; }
 
-    .badge {
-      display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px;
-      border-radius: var(--radius-full); font-size: 12px; font-weight: 500;
-      border: 1px solid var(--border-default); background: var(--bg-subtle); color: var(--text-secondary);
-    }
-    .badge--info { background: var(--info-bg); color: var(--info-text); border-color: var(--info-border); }
-    .badge--warning { background: var(--warning-bg); color: var(--warning-text); border-color: var(--warning-border); }
 
     .status-icon {
       display: inline-flex; align-items: center; justify-content: center;
@@ -644,26 +605,6 @@
     .empty-state.is-visible { display: flex; }
 
     /* Left-Side Profile Quick-View Drawer (Apple-style slide sheet) */
-    .drawer {
-      position: fixed; inset: 0; z-index: 120;
-      display: flex; justify-content: flex-end;
-      visibility: hidden; pointer-events: none;
-    }
-    .drawer.is-open { visibility: visible; pointer-events: auto; }
-    .drawer__backdrop {
-      position: fixed; inset: 0; background: var(--backdrop); backdrop-filter: blur(3px);
-      opacity: 0; transition: opacity 240ms var(--ease-out);
-    }
-    .drawer.is-open .drawer__backdrop { opacity: 1; }
-    .drawer__panel {
-      position: relative; z-index: 1; width: min(400px, 100vw); height: 100%;
-      background: var(--bg-surface); border-right: 1px solid var(--border-default);
-      box-shadow: var(--shadow-lg);
-      display: flex; flex-direction: column;
-      transform: translateX(-100%);
-      transition: transform var(--dur-drawer) var(--ease-drawer);
-    }
-    .drawer.is-open .drawer__panel { transform: translateX(0); }
     .drawer__head {
       padding: 18px 20px; border-bottom: 1px solid var(--border-default);
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -905,21 +846,8 @@
 
     /* Animated Status Pill */
     .q-status {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      min-width: 102px;
-      height: 27px;
-      padding: 0 10px;
-      border-radius: var(--radius-full);
-      font-size: 12px;
-      font-weight: 600;
-      border: 1px solid transparent;
-      overflow: hidden;
-      white-space: nowrap;
-      transition: background 220ms var(--ease-out), color 220ms var(--ease-out), border-color 220ms var(--ease-out), transform 220ms var(--ease-out);
+      position:relative; overflow:hidden;
+      transition:background 220ms var(--ease-out), color 220ms var(--ease-out), border-color 220ms var(--ease-out);
     }
     .q-status__icon {
       position: relative;
@@ -933,11 +861,6 @@
     .q-status__icon svg { width: 13px; height: 13px; }
 
     /* Processing — spinning arc + subtle sliding shimmer */
-    .q-status--processing {
-      background: var(--info-bg);
-      color: var(--info-text);
-      border-color: var(--info-border);
-    }
     .q-status--processing::after {
       content: "";
       position: absolute;
@@ -955,11 +878,6 @@
     }
 
     /* Pending — calm breathing dot */
-    .q-status--pending {
-      background: var(--warning-bg);
-      color: var(--warning-text);
-      border-color: var(--warning-border);
-    }
     .q-status--pending .q-dot-pulse {
       width: 7px;
       height: 7px;
@@ -969,29 +887,14 @@
     }
 
     /* Paused — calm slate steady icon */
-    .q-status--paused {
-      background: var(--bg-subtle);
-      color: var(--text-secondary);
-      border-color: var(--border-strong);
-    }
     .q-status--paused .q-status__icon svg { opacity: 0.85; }
 
     /* Done — crisp emerald check with subtle pop-in on transition */
-    .q-status--done {
-      background: var(--success-bg);
-      color: var(--success-text);
-      border-color: var(--success-border);
-    }
     .q-status--done.is-popping .q-status__icon svg {
       animation: q-check-pop 320ms var(--ease-out);
     }
 
     /* Failed — refined pulsing alert ring */
-    .q-status--failed {
-      background: var(--danger-bg);
-      color: var(--danger-text);
-      border-color: var(--danger-border);
-    }
     .q-status--failed .q-dot-alert {
       position: relative;
       width: 7px;
@@ -1111,46 +1014,8 @@
       .row-action-btn.is-resume:hover { background: var(--success-bg); color: var(--success-text); border-color: var(--success-border); }
       .row-action-btn.is-retry:hover { background: var(--info-bg); color: var(--info-text); border-color: var(--info-border); }
     }
-    .row-action-btn[data-tip]::after {
-      content: attr(data-tip);
-      position: absolute;
-      bottom: calc(100% + 7px);
-      left: 50%;
-      transform: translateX(-50%) translateY(4px);
-      padding: 4px 8px;
-      border-radius: 6px;
-      background: var(--text-primary);
-      color: var(--bg-surface);
-      font-size: 11px;
-      font-weight: 500;
-      white-space: nowrap;
-      pointer-events: none;
-      opacity: 0;
-      z-index: 80;
-      box-shadow: var(--shadow-sm);
-      transition: opacity var(--dur-tip) var(--ease-out), transform var(--dur-tip) var(--ease-out);
-    }
-    .row-action-btn[data-tip]:hover::after,
-    .row-action-btn[data-tip]:focus-visible::after {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    /* Fix hover stacking for tooltips inside table */
-    tbody tr { position: relative; }
-    tbody tr:hover, tbody tr:focus-within { z-index: 12; }
-    tbody tr:first-child .row-action-btn[data-tip]::after {
-      bottom: auto;
-      top: calc(100% + 7px);
-      transform: translateX(-50%) translateY(-4px);
-    }
-    tbody tr:first-child .row-action-btn[data-tip]:hover::after,
-    tbody tr:first-child .row-action-btn[data-tip]:focus-visible::after {
-      transform: translateX(-50%) translateY(0);
-    }
-
     /* Drawer Enhancements for Job Detail */
-    .drawer__panel { width: min(460px, 100vw); }
+    .queues-module .drawer { --drawer-width:460px; }
     .drawer-section {
       display: flex;
       flex-direction: column;
@@ -1281,3 +1146,5 @@
 .queues-module .queues-content { padding:12px 4px 24px; }
 .queues-module .drawer { position:fixed; inset:0; z-index:160; }
 .queues-module .drawer__panel { height:100%; }
+
+.queues-module #jobDrawer { --drawer-width:460px; }

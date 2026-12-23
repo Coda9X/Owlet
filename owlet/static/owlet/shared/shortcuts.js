@@ -5,6 +5,7 @@ window.PanelShortcuts = (() => {
         search: ["Control", "K"],
         notifications: ["Control", "Alt", "N"],
         sidebar: ["Control", "B"],
+        dismiss: ["Escape"],
         newUser: ["Control", "N"]
     });
     const bindings = new Map();
