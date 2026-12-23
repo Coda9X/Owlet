@@ -1,0 +1,4 @@
+/* Shared presentation for progressive upload previews. */
+.upload-preview canvas { image-rendering:pixelated; }
+.upload-progress { overflow:hidden; }
+.upload-progress > i { display:block; height:100%; width:var(--progress,0%); background:var(--accent); }

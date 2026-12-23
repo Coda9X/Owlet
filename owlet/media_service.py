@@ -1,5 +1,6 @@
 """Image decoding, metadata removal and local media storage."""
 import io
+import base64
 import re
 import uuid
 import warnings
@@ -11,6 +12,7 @@ from django.utils import timezone
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from .models import Media, MediaFileCleanup, MediaSettings
+from .text_utils import single_line
 import logging
 
 logger = logging.getLogger(__name__)
@@ -18,6 +20,7 @@ logger = logging.getLogger(__name__)
 MAX_BYTES = 20 * 1024 * 1024
 MAX_PIXELS = 40_000_000
 MAX_IMAGE_DIMENSION = 1024
+MAX_FILE_BYTES = 512 * 1024 * 1024
 FORMATS = {"JPEG": "jpeg", "PNG": "png", "WEBP": "webp"}
 EXTENSIONS = {"jpeg": "jpg", "png": "png", "webp": "webp"}
 
@@ -76,11 +79,69 @@ def validate_options(data):
             raise MediaError("عرض سایز نامعتبر است.")
         if type(size.get("height")) is not int or not 0 <= size["height"] <= 8192:
             raise MediaError("ارتفاع سایز نامعتبر است.")
-    return {key: data[key] for key in ("optimize", "generate_sizes", "output_format", "quality", "max_width", "sizes")}
+    result = {key: data[key] for key in ("optimize", "generate_sizes", "output_format", "quality", "max_width", "sizes")}
+    if "video_options" in data:
+        result["video_options"] = validate_video_options(data["video_options"])
+    return result
 
 
 def settings_data(obj):
-    return {key: getattr(obj, key) for key in ("optimize", "generate_sizes", "output_format", "quality", "max_width", "sizes")}
+    return {key: getattr(obj, key) for key in ("optimize", "generate_sizes", "output_format", "quality", "max_width", "sizes", "video_options")}
+
+
+def validate_video_options(value):
+    if not isinstance(value, dict) or set(value) != {"enabled", "engine", "height", "fps", "bitrate"}:
+        raise MediaError("تنظیمات ویدیو نامعتبر است.")
+    if (type(value["enabled"]) is not bool or value["engine"] not in ("webcodecs", "ffmpeg")
+            or type(value["height"]) is not int or value["height"] not in (480, 720, 1080, 2160)
+            or type(value["fps"]) is not int or value["fps"] not in (24, 25, 30, 60)
+            or type(value["bitrate"]) is not int or not 250 <= value["bitrate"] <= 50000):
+        raise MediaError("تنظیمات ویدیو نامعتبر است.")
+    return value
+
+
+@transaction.atomic
+def save_file(upload, name, thumbnail=None, uploaded_by=None):
+    """Store untrusted non-image files as opaque downloads."""
+    if upload.size > MAX_FILE_BYTES:
+        raise MediaError("حجم فایل بیش از حد مجاز است.")
+    name = re.sub(r"[\x00-\x1f\x7f]", "", name.replace("\\", "/").split("/")[-1])[:255] or "file"
+    head = upload.read(32)
+    upload.seek(0)
+    ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    video = ((ext in ("mp4", "mov", "m4v") and head[4:8] == b"ftyp")
+             or (ext in ("webm", "mkv") and head.startswith(b"\x1a\x45\xdf\xa3"))
+             or (ext == "avi" and head[:4] == b"RIFF" and head[8:12] == b"AVI ")
+             or (ext == "ogv" and head.startswith(b"OggS")))
+    audio = ((ext in ("mp3", "wav", "ogg", "flac", "m4a")))
+    kind = "video" if video else "audio" if audio else "file"
+    now = timezone.now()
+    ident = uuid.uuid4()
+    folder = f"{now.year:04d}/{now.month:02d}/{ident}"
+    saved = []
+    try:
+        key = default_storage.save(folder + "-file.bin", upload)
+        saved.append(key)
+        thumb_key = ""
+        if video and thumbnail:
+            try:
+                raw = base64.b64decode(thumbnail, validate=True)
+                if len(raw) > 256 * 1024:
+                    raise ValueError
+                thumb, _ = decode_image(ContentFile(raw))
+                thumb = resize(thumb, 640, 640)
+            except (ValueError, TypeError) as exc:
+                raise MediaError("پیش‌نمایش ویدیو نامعتبر است.") from exc
+            thumb_key = default_storage.save(folder + "-thumb.webp", ContentFile(encode(thumb, "webp", 80, True)))
+            saved.append(thumb_key)
+        return Media.objects.create(id=ident, kind=kind, original_name=name, storage_key=key,
+                                    thumbnail_key=thumb_key, uploaded_by=uploaded_by,
+                                    width=0, height=0, size=upload.size,
+                                    variants={"thumb": {"key": thumb_key}} if thumb_key else {})
+    except Exception:
+        for key in saved:
+            default_storage.delete(key)
+        raise
 
 
 def decode_image(upload):
@@ -131,7 +192,10 @@ def encode(image, fmt, quality, optimize):
 
 
 @transaction.atomic
-def save_media(upload, alt="", optimize=None, generate_sizes=None):
+def save_media(upload, alt="", optimize=None, generate_sizes=None, uploaded_by=None):
+    alt = single_line(alt).strip()
+    if len(alt) > 128:
+        raise MediaError("متن جایگزین بیش از ۱۲۸ نویسه است.")
     config = MediaSettings.load()
     optimize = config.optimize if optimize is None else optimize
     generate_sizes = config.generate_sizes if generate_sizes is None else generate_sizes
@@ -158,7 +222,7 @@ def save_media(upload, alt="", optimize=None, generate_sizes=None):
                 continue
             try:
                 with transaction.atomic():
-                    media = Media.objects.create(id=ident, storage_key=keys["original"], alt=alt,
+                    media = Media.objects.create(id=ident, storage_key=keys["original"], alt=alt, uploaded_by=uploaded_by,
                                                  width=image.width, height=image.height,
                                                  size=len(outputs["original"][2]))
                 break

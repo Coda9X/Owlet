@@ -290,3 +290,4 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+owlet/video-build/node_modules/

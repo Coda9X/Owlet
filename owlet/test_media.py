@@ -9,7 +9,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from PIL import Image, PngImagePlugin
 
-from .media_service import MediaError, save_media, settings_data, validate_options
+from .media_service import MediaError, save_file, save_media, settings_data, validate_options
 from .models import Media, MediaFileCleanup, MediaSettings
 
 
@@ -22,6 +22,49 @@ def image_upload():
 
 
 class MediaTests(TestCase):
+    def test_generic_upload_is_private_attachment_and_uses_generated_key(self):
+        user = get_user_model().objects.create_superuser(username="file-admin", password="test-password")
+        self.client.force_login(user)
+        endpoint = "/panel/api/media/upload/"
+        response = self.client.post(endpoint, data={"size": 20, "name": "example.html",
+            "optimize": False, "generate_sizes": False}, content_type="application/json")
+        self.assertEqual(response.status_code, 200)
+        token = response.json()["token"]
+        headers = {"HTTP_X_UPLOAD_TOKEN": token, "HTTP_X_UPLOAD_OFFSET": "0"}
+        self.assertEqual(self.client.put(endpoint, b"<script>bad()</script>", content_type="application/octet-stream", **headers).status_code, 409)
+        self.client.delete(endpoint, HTTP_X_UPLOAD_TOKEN=token)
+        payload = b"<script>bad()</script>"
+        response = self.client.post(endpoint, data={"size": len(payload), "name": "example.html",
+            "optimize": False, "generate_sizes": False}, content_type="application/json")
+        token = response.json()["token"]
+        headers["HTTP_X_UPLOAD_TOKEN"] = token
+        self.assertEqual(self.client.put(endpoint, payload, content_type="application/octet-stream", **headers).status_code, 200)
+        response = self.client.post(endpoint, HTTP_X_UPLOAD_TOKEN=token)
+        self.assertEqual(response.status_code, 201)
+        data = response.json()
+        self.assertEqual(data["kind"], "file")
+        self.assertTrue(data["storage_key"].endswith(".bin"))
+        url = data["url"]
+        download = self.client.get(url)
+        self.assertEqual(download["Content-Type"], "application/octet-stream")
+        self.assertIn("attachment", download["Content-Disposition"])
+        self.assertIn("no-store", download["Cache-Control"])
+        self.assertEqual(b"".join(download.streaming_content), payload)
+        self.client.logout()
+        self.assertIn(self.client.get(url).status_code, (401, 403))
+
+    def test_video_thumbnail_is_decoded_and_invalid_thumbnail_rejected(self):
+        import base64
+        thumb = base64.b64encode(image_upload().read()).decode()
+        video = b"\x00\x00\x00\x18ftypisom" + b"example"
+        upload = SimpleUploadedFile("clip.mp4", video)
+        media = save_file(upload, "clip.mp4", thumb)
+        self.assertEqual(media.kind, "video")
+        self.assertTrue(media.thumbnail_key.endswith(".webp"))
+        with self.assertRaises(MediaError):
+            save_file(SimpleUploadedFile("bad.mp4", video), "bad.mp4", "not-base64")
+        self.assertEqual(Media.objects.count(), 1)
+
     def test_gallery_format_filter_is_applied_before_pagination(self):
         user = get_user_model().objects.create_superuser(username="filter-admin", password="test-password")
         self.client.force_login(user)
@@ -93,9 +136,28 @@ class MediaTests(TestCase):
         self.client.force_login(user)
         response = self.client.post("/panel/api/media/", {"file": image_upload(), "optimize":"false", "generate_sizes":"false"})
         self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["uploaded_by"], user.get_username())
         ident = response.json()["id"]
+        content_url = response.json()["url"]
+        authenticated_image = self.client.get(content_url)
+        self.assertEqual(authenticated_image.status_code, 200)
+        authenticated_image.close()
+        self.client.logout()
+        public_image = self.client.get(content_url)
+        self.assertEqual(public_image.status_code, 200)
+        self.assertEqual(public_image["Cache-Control"], "public, max-age=31536000, immutable")
+        public_image.close()
+        self.client.force_login(user)
         response = self.client.post(f"/panel/api/media/{ident}/", '{"alt":"updated"}', content_type="application/json")
         self.assertEqual(response.json()["alt"], "updated")
+        response = self.client.post(f"/panel/api/media/{ident}/", '{"description":"Example description"}', content_type="application/json")
+        self.assertEqual(response.json()["description"], "Example description")
+        self.assertEqual(response.json()["alt"], "updated")
+        self.assertEqual(self.client.get(f"/panel/api/media/{ident}/").json()["description"], "Example description")
+        response = self.client.post(f"/panel/api/media/{ident}/", '{"description":123}', content_type="application/json")
+        self.assertEqual(response.status_code, 400)
+        response = self.client.post(f"/panel/api/media/{ident}/", '{"alt":"first\\r\\nsecond\\u2028third"}', content_type="application/json")
+        self.assertEqual(response.json()["alt"], "firstsecondthird")
 
     def test_paced_upload_requires_owner_and_ordered_chunks(self):
         user = get_user_model().objects.create_superuser(username="admin", password="test-password")

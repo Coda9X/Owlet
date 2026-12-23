@@ -58,6 +58,7 @@ def default_media_sizes():
 
 
 class MediaSettings(models.Model):
+    video_options = models.JSONField(default=dict, blank=True)
     class Format(models.TextChoices):
         WEBP = "webp", "WebP"
         JPEG = "jpeg", "JPEG"
@@ -76,10 +77,15 @@ class MediaSettings(models.Model):
 
 
 class Media(models.Model):
+    kind = models.CharField(max_length=16, default="image", db_index=True)
+    original_name = models.CharField(max_length=255, blank=True, default="")
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     storage_key = models.CharField(max_length=255, unique=True)
     thumbnail_key = models.CharField(max_length=255, blank=True)
     alt = models.CharField(max_length=500, blank=True)
+    description = models.TextField(blank=True, default="")
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                    on_delete=models.SET_NULL, related_name="uploaded_media")
     variants = models.JSONField(default=dict, blank=True)
     width = models.PositiveIntegerField()
     height = models.PositiveIntegerField()

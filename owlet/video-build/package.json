@@ -1,0 +1,8 @@
+{
+  "dependencies": {
+    "@ffmpeg/core": "^0.13.0",
+    "@ffmpeg/ffmpeg": "^0.13.0",
+    "esbuild": "^0.28.2",
+    "mediabunny": "^1.66.8"
+  }
+}

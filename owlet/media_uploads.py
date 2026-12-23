@@ -10,10 +10,11 @@ from django.core.files import File
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
-from .media_service import MAX_BYTES, MediaError, save_media
+from .media_service import MAX_BYTES, MAX_FILE_BYTES, MediaError, save_media, save_file
 from .media_views import allowed, denied, error, serialize
 
 CHUNK_BYTES = 10 * 1024
+FILE_CHUNK_BYTES = 1024 * 1024
 SALT = "owlet.gallery.upload"
 LIFETIME = 7200
 
@@ -45,7 +46,11 @@ def upload_chunk(request):
         try:
             data = json.loads(request.body)
             size = data["size"]
-            if type(size) is not int or not 0 < size <= MAX_BYTES:
+            name = data.get("name", "")
+            if not isinstance(name, str) or len(name) > 255:
+                raise ValueError
+            image = not name or Path(name).suffix.lower() in (".jpg", ".jpeg", ".png", ".webp")
+            if type(size) is not int or not 0 < size <= (MAX_BYTES if image else MAX_FILE_BYTES):
                 raise ValueError
             if any(type(data.get(k)) is not bool for k in ("optimize", "generate_sizes")):
                 raise ValueError
@@ -59,10 +64,10 @@ def upload_chunk(request):
                 pass
         except FileExistsError:
             return error("دوباره تلاش کنید.", 409)
-        token = signing.dumps({"id": ident, "user": request.user.pk, "size": size,
+        token = signing.dumps({"id": ident, "user": request.user.pk, "size": size, "name": name, "image": image,
                                "optimize": data["optimize"], "generate_sizes": data["generate_sizes"]},
                               salt=SALT)
-        return JsonResponse({"token": token, "chunk_size": CHUNK_BYTES})
+        return JsonResponse({"token": token, "chunk_size": CHUNK_BYTES if image else FILE_CHUNK_BYTES})
     try:
         info = signing.loads(token, salt=SALT, max_age=LIFETIME)
         if info["user"] != request.user.pk:
@@ -88,7 +93,8 @@ def upload_chunk(request):
                 length = int(request.META.get("CONTENT_LENGTH") or "0")
             except ValueError:
                 return error("بخش آپلود نامعتبر است.")
-            if not 0 < length <= CHUNK_BYTES or offset != path.stat().st_size or offset + length > info["size"]:
+            limit = CHUNK_BYTES if info.get("image", True) else FILE_CHUNK_BYTES
+            if not 0 < length <= limit or offset != path.stat().st_size or offset + length > info["size"]:
                 return error("اندازه یا ترتیب بخش آپلود نامعتبر است.", 409)
             content = request.body
             if len(content) != length:
@@ -100,8 +106,22 @@ def upload_chunk(request):
             return error("آپلود کامل نشده است.", 409)
         try:
             with path.open("rb") as stream:
-                media = save_media(File(stream, name="upload"), optimize=info["optimize"],
-                                   generate_sizes=info["generate_sizes"])
+                upload = File(stream, name="upload")
+                if info.get("image", True):
+                    media = save_media(upload, optimize=info["optimize"],
+                                       generate_sizes=info["generate_sizes"], uploaded_by=request.user)
+                else:
+                    import json
+                    try:
+                        data = json.loads(request.body) if request.content_type == "application/json" and request.body else {}
+                        if not isinstance(data, dict):
+                            raise ValueError
+                        thumbnail = data.get("thumbnail")
+                        if thumbnail is not None and (not isinstance(thumbnail, str) or len(thumbnail) > 350000):
+                            raise ValueError
+                    except (ValueError, TypeError):
+                        return error("پیش‌نمایش نامعتبر است.")
+                    media = save_file(upload, info["name"], thumbnail, uploaded_by=request.user)
             return JsonResponse(serialize(media), status=201)
         except MediaError as exc:
             return error(str(exc))

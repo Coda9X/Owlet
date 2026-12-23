@@ -1,0 +1,39 @@
+/* Shared modal surfaces and confirmation dialogs. Motion lives in motion.css. */
+.modal .modal__dialog, dialog.modal-confirm {
+  box-sizing:border-box; width:min(100%, 480px); max-width:calc(100vw - 32px);
+  max-height:calc(100dvh - 32px); overflow:auto;
+  background:var(--bg-elevated, var(--bg-surface)); color:var(--text-primary);
+  border:1px solid var(--border-default); border-radius:var(--radius-xl, 16px);
+  box-shadow:var(--shadow-lg);
+}
+dialog.modal-confirm { position:fixed; inset:0; margin:auto; padding:0; width:min(420px, calc(100vw - 32px)); }
+.modal .modal__dialog[role="alertdialog"] { width:min(420px, calc(100vw - 32px)); }
+.modal-confirm > header, .modal .modal__head {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:12px 16px; border-bottom:1px solid var(--border-default);
+}
+.modal-confirm > header h2, .modal .modal__head h3 { margin:0; font-size:15px; font-weight:600; }
+.modal-confirm__body, .modal .modal__body { padding:16px; overflow-wrap:anywhere; }
+.modal-confirm__body p { margin:0; line-height:1.75; color:var(--text-secondary); }
+.modal-confirm__foot, .modal .modal__foot {
+  display:flex; align-items:center; justify-content:flex-start; flex-wrap:wrap; gap:8px;
+  padding:12px 16px; border-top:1px solid var(--border-default);
+}
+.modal-confirm__foot .btn, .modal .modal__foot .btn { min-height:36px; }
+.modal-confirm__body { display:grid; gap:8px; }
+.modal-confirm [hidden] { display:none !important; }
+.modal-confirm__body .gallery-error:empty { display:none; }
+.modal-confirm [data-confirm].delete-wait { opacity:.65; cursor:not-allowed; }
+.modal .modal__foot:has(.btn--danger) { flex-direction:row-reverse; justify-content:flex-end; }
+.modal-close {
+  display:inline-grid; place-items:center; flex:none; width:32px; height:32px; padding:0;
+  border:1px solid transparent; border-radius:10px; background:transparent;
+  color:var(--text-muted); cursor:pointer;
+  transition:background-color 150ms var(--ease-out), color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+}
+.modal-close svg { width:17px; height:17px; }
+@media (hover:hover) and (pointer:fine) {
+  .modal-close:hover { background:var(--bg-subtle); color:var(--text-primary); border-color:var(--border-default); }
+}
+.modal-close:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+@media (prefers-reduced-motion:reduce) { .modal-close { transition:none; } }

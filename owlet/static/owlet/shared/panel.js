@@ -506,7 +506,7 @@ document.addEventListener("click", async event => {
             await api("session/", "DELETE");
             current = null;
             go("/panel/login/");
-        } catch (error) { alert(error.message); }
+        } catch (error) { PanelModals.alert(error.message); }
     }
     if (event.target.closest("#themeBtn")) {
         root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
@@ -589,15 +589,15 @@ function closeModal(modal) {
     if (!modal) return;
     modal.classList.remove("is-open");
     modal.querySelectorAll("[data-delete-confirm]").forEach(clearDeleteWait);
-    modal.setAttribute("aria-hidden", "true");
     modal.querySelectorAll(".cselect.is-open").forEach(select => setFilter(select, select.dataset.value));
     modalReturn?.focus();
+    modal.setAttribute("aria-hidden", "true");
 }
 async function openUserModal(id = null) {
     let user = {};
     if (id !== null) {
         try { user = (await api("users/" + id + "/")).user; }
-        catch (error) { alert(error.message); return; }
+        catch (error) { PanelModals.alert(error.message); return; }
     }
     const modal = document.getElementById("userModal");
     if (!modal) return;
@@ -627,23 +627,25 @@ async function openUserModal(id = null) {
 }
 async function openDeleteModal(ids) {
     deleteIds = ids;
-    const modal = document.getElementById("deleteModal");
-    if (!modal) return;
     let username = ids.length === 1 ? visibleUsernames.get(ids[0]) : null;
     if (ids.length === 1 && !username) {
         try { username = (await api("users/" + ids[0] + "/")).user.username; }
         catch (error) { toast("نام کاربری دریافت نشد", "danger", error.message); return; }
-        if (!modal.isConnected) return;
+        if (location.pathname !== "/panel/users") return;
     }
-    modal.querySelector("#deleteTitle").textContent = username ? 'حذف "' + username + '"' : "حذف";
-    modal.querySelector("#deleteMsg").textContent = username ? 'کاربر "' + username + '" حذف شود؟' :
-        ids.length === 1 ? "این کاربر حذف شود؟" : fa(ids.length) + " کاربر حذف شوند؟";
-    const note = modal.querySelector("#deleteNote");
-    note.hidden = !username;
-    note.textContent = username ? 'سفارشات مربوط به "' + username + '" حذف نخواهد شد.' : "";
-    modal.querySelector("#deleteError").textContent = "";
-    showModal("deleteModal");
-    modal.querySelector("[data-close]:not(.overlay)").focus();
+    const modal = PanelModals.createConfirm({title:username ? 'حذف "' + username + '"' : "حذف کاربران",
+        message:username ? 'کاربر "' + username + '" حذف شود؟' :
+            ids.length === 1 ? "این کاربر حذف شود؟" : fa(ids.length) + " کاربر حذف شوند؟",
+        confirmLabel:"حذف کاربر"});
+    if (username) {
+        const note = document.createElement("p");
+        note.className = "delete-note"; note.textContent = 'سفارشات مربوط به "' + username + '" حذف نخواهد شد.';
+        modal.querySelector(".modal-confirm__body").append(note);
+    }
+    const button = modal.querySelector("[data-confirm]");
+    startDeleteWait(button);
+    modal.addEventListener("close", () => clearDeleteWait(button), {once:true});
+    button.onclick = () => deleteUsers(modal);
 }
 document.addEventListener("click", event => {
     const target = event.target;
@@ -673,11 +675,6 @@ document.addEventListener("click", event => {
             event.stopPropagation();
             return;
         }
-        if (target.closest("#confirmDeleteBtn") && !modal.querySelector("#confirmDeleteBtn").disabled) {
-            event.stopPropagation();
-            deleteUsers(modal);
-            return;
-        }
         event.stopPropagation();
         return;
     }
@@ -693,7 +690,7 @@ document.addEventListener("click", event => {
     }
 }, true);
 async function deleteUsers(modal) {
-    const button = modal.querySelector("#confirmDeleteBtn");
+    const button = modal.querySelector("[data-confirm]");
     button.disabled = true;
     const failures = [];
     for (const id of deleteIds) {
@@ -704,10 +701,10 @@ async function deleteUsers(modal) {
     selected.clear();
     await loadUsers(userPage);
     if (failures.length) {
-        modal.querySelector("#deleteError").textContent = failures.join("\n");
+        modal.querySelector(".gallery-error").textContent = failures.join("\n");
         toast("حذف انجام نشد", "danger", [...new Set(failures)].join("\n"));
     }
-    else { closeModal(modal); toast("کاربر حذف شد", "success"); refreshNotifications(); }
+    else { modal.close(); toast("کاربر حذف شد", "success"); refreshNotifications(); }
 }
 document.addEventListener("submit", async event => {
     if (event.target.id !== "userForm") return;
@@ -779,17 +776,6 @@ document.addEventListener("submit", async event => {
     }
     finally { button.disabled = false; updatePasswordStrength(); }
 }, true);
-document.addEventListener("keydown", event => {
-    const modal = document.querySelector(".modal.is-open");
-    if (!modal) return;
-    if (event.key === "Escape") { event.preventDefault(); closeModal(modal); }
-    if (event.key === "Tab") {
-        const elements = [...modal.querySelectorAll("button:not(:disabled), input:not(:disabled)")].filter(el => el.getClientRects().length);
-        const first = elements[0], last = elements[elements.length - 1];
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-    }
-});
 
 function jumpPage(wrap) {
     const input = wrap.querySelector("input");
