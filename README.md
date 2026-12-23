@@ -1,4 +1,16 @@
 # Owlet
+
+## SVG icons
+
+Install the JavaScript packages with `npm ci` before starting Django or running
+`collectstatic`. To update the icon packages, run
+`npm update @icons-d2/svg @icons-d2/animated` and commit the updated lockfile.
+Django serves the SVG sprites from `node_modules/@icons-d2/svg/sprite` under
+`/static/`. Deployment via `collectstatic` copies the sprites into
+`STATIC_ROOT`. Solar icons are by 480 Design, licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). Other icon licenses are in
+`node_modules/@icons-d2/svg/LICENSE-ICONS.md`.
+
 ## Browser caching
 
 Static URLs include a content fingerprint in the `v` query parameter. Local

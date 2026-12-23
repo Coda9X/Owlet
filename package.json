@@ -1,0 +1,9 @@
+{
+  "name": "owlet",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@icons-d2/animated": "^0.1.0",
+    "@icons-d2/svg": "^0.1.0"
+  }
+}
