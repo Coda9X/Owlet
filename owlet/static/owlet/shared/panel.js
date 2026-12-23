@@ -1290,3 +1290,24 @@ PanelShortcuts.register("notifications", () => {
     if (document.querySelector("dialog[open], .modal.is-open")) return;
     return () => notificationBtn.click();
 });
+
+const settingsSummary = document.querySelector("#settingsMenu > summary");
+const settingsIcon = settingsSummary?.querySelector(".settings-icon");
+if (settingsIcon) {
+    let settingsMotion;
+    const turnSettingsIcon = (restart = false) => {
+        if (settingsMotion?.playState === "running") {
+            if (!restart) return;
+            settingsMotion.cancel();
+        }
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        settingsMotion = settingsIcon.animate(
+            reduced
+                ? [{ opacity: 1 }, { opacity: 0.55 }, { opacity: 1 }]
+                : [{ transform: "rotate(0deg)" }, { transform: "rotate(120deg)" }],
+            { duration: reduced ? 180 : 640, easing: "ease-in-out" }
+        );
+    };
+    settingsSummary.addEventListener("pointerenter", () => turnSettingsIcon());
+    settingsSummary.addEventListener("click", () => turnSettingsIcon(true));
+}
