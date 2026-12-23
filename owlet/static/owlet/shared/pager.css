@@ -80,10 +80,6 @@
       box-shadow: var(--shadow-xs);
       transition: border-color var(--fast), box-shadow var(--fast);
     }
-.pager__jump:focus-within {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-soft);
-    }
 .pager__jump-input {
       width: 44px;
       height: 100%;

@@ -268,22 +268,6 @@
 /* Reference controls use the same surfaces, borders and focus colors as the panel. */
 .gallery-library { overflow:visible; }
 .gallery-select { position:relative; min-width:132px; }
-.gallery-select__trigger {
-  display:flex; align-items:center; justify-content:space-between; gap:12px;
-  width:100%; height:36px; padding:0 10px; font:inherit; font-size:12px;
-  color:var(--text-primary); background:var(--bg-surface);
-  border:1px solid var(--border-default); border-radius:var(--radius-sm); cursor:pointer;
-}
-.gallery-select__trigger[aria-expanded="true"] { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
-.gallery-select__trigger .gallery-icon { width:14px; height:14px; color:var(--text-muted); }
-.gallery-select__menu {
-  position:absolute; inset-inline:0; top:calc(100% + 5px); z-index:5; padding:4px;
-  background:var(--bg-surface); border:1px solid var(--border-default);
-  border-radius:var(--radius-sm); box-shadow:0 8px 20px #0003;
-}
-.gallery-select__menu [role="option"] { padding:8px; border-radius:5px; font-size:12px; cursor:pointer; }
-.gallery-select__menu .is-focused, .gallery-select__menu [role="option"]:hover { background:var(--bg-hover); }
-.gallery-select__menu [aria-selected="true"] { background:var(--accent-soft); color:var(--accent); font-weight:600; }
 .gallery-upload-pad { padding:18px; border:1px solid var(--border-default); border-radius:12px; background:var(--bg-surface); display:grid; gap:14px; }
 .gallery-page .gallery-upload-options { justify-content:space-between; }
 .gallery-toggle-row { display:flex; align-items:center; flex-wrap:wrap; gap:16px; }

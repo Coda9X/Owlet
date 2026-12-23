@@ -174,19 +174,6 @@
     .field { display: flex; flex-direction: column; gap: 6px; }
 
 
-    .input, .textarea {
-      width: 100%; height: 38px; padding-inline: 12px;
-      border-radius: var(--radius-md); border: 1px solid var(--border-default);
-      background: var(--bg-surface); font-size: 13px;
-      transition: border-color var(--fast), box-shadow var(--fast);
-    }
-
-    .input::placeholder, .textarea::placeholder { color: var(--text-muted); }
-
-    .input:hover:not(:disabled), .textarea:hover:not(:disabled) { border-color: var(--border-strong); }
-
-    .input:focus, .textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-
     .input:disabled { background: var(--bg-subtle); color: var(--text-muted); cursor: not-allowed; }
 
     .input--error { border-color: var(--danger) !important; box-shadow: 0 0 0 3px var(--danger-bg) !important; }

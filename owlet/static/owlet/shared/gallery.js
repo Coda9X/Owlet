@@ -27,6 +27,73 @@ window.OwletGallery = (() => {
     }, {rootMargin:"200px"});
     // Small, cached canvases keep the preview inexpensive even for large uploads.
     const uploadPreview = window.PanelUploadPreview;
+    // Avoid flattening animation or changing embedded color profiles in Canvas.
+    async function canPrepareImage(file) {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const view = new DataView(bytes.buffer);
+        const tag = offset => String.fromCharCode(...bytes.subarray(offset, offset + 4));
+        if (bytes[0] === 255 && bytes[1] === 216) {
+            for (let p = 2; p + 4 <= bytes.length && bytes[p] === 255;) {
+                const marker = bytes[p + 1];
+                if (marker === 0xda || marker === 0xd9) return true;
+                if (marker === 0xe2) return false;
+                const length = view.getUint16(p + 2);
+                if (length < 2) return false;
+                p += length + 2;
+            }
+            return false;
+        }
+        if (tag(0) === "\x89PNG") {
+            for (let p = 8; p + 12 <= bytes.length;) {
+                const type = tag(p + 4), length = view.getUint32(p);
+                if (["acTL","iCCP","cICP","gAMA","cHRM"].includes(type)) return false;
+                p += length + 12;
+            }
+            return true;
+        }
+        if (tag(0) === "RIFF" && tag(8) === "WEBP") {
+            for (let p = 12; p + 8 <= bytes.length;) {
+                const type = tag(p), length = view.getUint32(p + 4, true);
+                if (["ANIM","ANMF","ICCP"].includes(type)) return false;
+                p += 8 + length + (length & 1);
+            }
+            return true;
+        }
+        return false;
+    }
+    async function prepareImage(file, config, signal) {
+        const format = config.output_format;
+        if (!["webp","jpeg"].includes(format) || !await canPrepareImage(file)) return null;
+        // Canvas JPEG has no alpha channel. Keep non-JPEG inputs on the server path.
+        if (format === "jpeg" && !/\.jpe?g$/i.test(file.name)) return null;
+        if (signal.aborted) return null;
+        let bitmap, canvas;
+        try {
+            bitmap = await createImageBitmap(file);
+            if (signal.aborted || bitmap.width * bitmap.height > 40000000) return null;
+            const ratio = Math.min(1, 1024 / bitmap.width, 1024 / bitmap.height, config.max_width / bitmap.width);
+            canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(bitmap.width * ratio));
+            canvas.height = Math.max(1, Math.round(bitmap.height * ratio));
+            const ctx = canvas.getContext("2d");
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, mime[format], config.quality / 100));
+            if (signal.aborted || !blob || blob.type !== mime[format]) return null;
+            const options = {output_format:format, quality:config.quality, max_width:config.max_width};
+            if (blob.size >= file.size || blob.size > 20 * 1024 * 1024) {
+                // Preserve the existing encoding when a new one offers no benefit.
+                if (file.type === mime[format] && canvas.width === bitmap.width && canvas.height === bitmap.height)
+                    return {file, options};
+                return null;
+            }
+            return {file:new File([blob], file.name.replace(/\.[^.]*$/, "") + (format === "jpeg" ? ".jpg" : ".webp"), {type:mime[format]}),
+                options};
+        } finally {
+            bitmap?.close();
+            if (canvas) canvas.width = canvas.height = 0;
+        }
+    }
     function sampleImage() {
         const canvas = document.createElement("canvas");
         canvas.width = 1200; canvas.height = 800;
@@ -468,63 +535,7 @@ window.OwletGallery = (() => {
         showLibrarySkeleton();
         const search = find(".gallery-search input"), pager = find(".gallery-pager"), topPager = find(".gallery-pager-top");
         const format = find("[data-format]");
-        const select = format.parentElement;
-        const trigger = document.createElement("button");
-        trigger.type = "button"; trigger.className = "gallery-select__trigger";
-        trigger.setAttribute("role", "combobox"); trigger.setAttribute("aria-label", "فرمت تصویر");
-        trigger.setAttribute("aria-expanded", "false");
-        const list = document.createElement("div");
-        list.className = "gallery-select__menu"; list.id = "galleryFormatOptions";
-        list.setAttribute("role", "listbox"); list.hidden = true;
-        trigger.setAttribute("aria-controls", list.id);
-        const value = document.createElement("span");
-        trigger.append(value);
-        trigger.insertAdjacentHTML("beforeend", icon('<polyline points="6 9 12 15 18 9"/>'));
-        const choices = [...format.options].map((option, index) => {
-            const item = document.createElement("div");
-            item.id = "galleryFormatOption" + index; item.setAttribute("role", "option");
-            item.textContent = option.textContent; list.append(item);
-            return item;
-        });
-        format.hidden = true; select.append(trigger, list);
-        let active = 0;
-        function highlight(index) {
-            active = Math.max(0, Math.min(choices.length - 1, index));
-            choices.forEach((item, i) => item.classList.toggle("is-focused", i === active));
-            trigger.setAttribute("aria-activedescendant", choices[active].id);
-        }
-        function closeSelect() {
-            list.hidden = true; trigger.setAttribute("aria-expanded", "false");
-            trigger.removeAttribute("aria-activedescendant");
-        }
-        function openSelect() {
-            list.hidden = false; trigger.setAttribute("aria-expanded", "true");
-            highlight(format.selectedIndex);
-        }
-        function syncSelect() {
-            value.textContent = format.selectedOptions[0].textContent;
-            choices.forEach((item, i) => item.setAttribute("aria-selected", String(i === format.selectedIndex)));
-        }
-        function choose(index) {
-            format.selectedIndex = index; syncSelect(); closeSelect();
-            format.dispatchEvent(new Event("change")); trigger.focus();
-        }
-        choices.forEach((item, i) => { item.onpointerdown = event => event.preventDefault(); item.onclick = () => choose(i); });
-        trigger.onclick = () => list.hidden ? openSelect() : closeSelect();
-        trigger.onkeydown = event => {
-            if (["ArrowDown","ArrowUp","Home","End","Enter"," ","Escape"].includes(event.key)) {
-                if (event.key === "Escape") { if (!list.hidden) { event.preventDefault(); closeSelect(); } return; }
-                event.preventDefault();
-                if (list.hidden) { openSelect(); return; }
-                if (event.key === "Enter" || event.key === " ") choose(active);
-                else if (event.key === "Home") highlight(0);
-                else if (event.key === "End") highlight(choices.length - 1);
-                else highlight(active + (event.key === "ArrowDown" ? 1 : -1));
-            } else if (event.key === "Tab") closeSelect();
-        };
-        select.addEventListener("focusout", event => { if (!select.contains(event.relatedTarget)) closeSelect(); });
-        root.addEventListener("pointerdown", event => { if (!select.contains(event.target)) closeSelect(); });
-        syncSelect();
+        window.OwletSelect.enhance(format);
         const optimize = find("[data-optimize]"), sizes = find("[data-sizes]");
         let config = {...defaults, sizes:sampleSizes}, page = 1, revision = 0, searchTimer, count = 0;
         try {
@@ -701,7 +712,8 @@ window.OwletGallery = (() => {
                 row.setAttribute("aria-label", file.name);
                 const img = row.querySelector("img");
                 const canvas = row.querySelector("canvas");
-                let preview = uploadPreview(img, canvas), uploadFile = file, thumb = null, downloadUrl;
+                let preview = uploadPreview(img, canvas), uploadFile = file, thumb = null, downloadUrl, imageEncoding = null;
+                const imageConfig = {...config};
                 const controller = new AbortController();
                 let videoSettings;
                 const optimizeVideo = isVideo && videoToggle.checked && !prepared;
@@ -732,6 +744,13 @@ window.OwletGallery = (() => {
                         const url = URL.createObjectURL(file);
                         img.onload = img.onerror = () => URL.revokeObjectURL(url);
                         img.src = url;
+                        if (optimize.checked) {
+                            row.dataset.state = "processing";
+                            try {
+                                const result = await prepareImage(file, imageConfig, controller.signal);
+                                if (result) { uploadFile = result.file; imageEncoding = result.options; }
+                            } catch { /* The server can process the original if Canvas is unavailable. */ }
+                        }
                     } else { canvas.hidden = true; img.hidden = true; row.classList.add("is-generic-file"); }
                     return null;
                 })().catch(err => err);
@@ -749,7 +768,7 @@ window.OwletGallery = (() => {
                 row.querySelector("[data-remove]").textContent = "لغو";
                 row.querySelector("[data-remove]").hidden = false;
                 row.querySelector("[data-original]").onclick = () => {
-                    uploadFile = file; row.querySelector("[data-original]").hidden = true;
+                    uploadFile = file; imageEncoding = null; row.querySelector("[data-original]").hidden = true;
                     row.querySelector("[data-retry]").click();
                 };
                 const settings = {optimize:optimize.checked, sizes:sizes.checked};
@@ -776,7 +795,7 @@ window.OwletGallery = (() => {
                         if (processingError && !row.dataset.useOriginal) throw processingError;
                         row.dataset.state = "uploading";
                         const session = await send("POST", JSON.stringify({size:uploadFile.size, name:uploadFile.name,
-                            optimize:settings.optimize, generate_sizes:settings.sizes}), {"Content-Type":"application/json"});
+                            optimize:settings.optimize, generate_sizes:settings.sizes, prepared_image:imageEncoding}), {"Content-Type":"application/json"});
                         token = session.token;
                         const started = performance.now();
                         const rateLimit = isImage ? 10 * 1024 : Infinity;

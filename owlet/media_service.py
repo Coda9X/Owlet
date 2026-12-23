@@ -1,5 +1,6 @@
 """Image decoding, metadata removal and local media storage."""
 import io
+import struct
 import base64
 import re
 import uuid
@@ -191,8 +192,59 @@ def encode(image, fmt, quality, optimize):
     return output.getvalue()
 
 
+def clean_encoded_image(raw, fmt):
+    """Keep only image data in browser-encoded WebP or baseline JPEG."""
+    if fmt == "webp" and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        if len(raw) < 12 or int.from_bytes(raw[4:8], "little") + 8 != len(raw):
+            return None
+        chunks, pos = [], 12
+        while pos + 8 <= len(raw):
+            tag = raw[pos:pos + 4]
+            size = int.from_bytes(raw[pos + 4:pos + 8], "little")
+            end = pos + 8 + size
+            padded = end + (size & 1)
+            if padded > len(raw):
+                return None
+            if tag in (b"VP8 ", b"VP8L", b"ALPH", b"VP8X"):
+                data = raw[pos + 8:end]
+                if tag == b"VP8X":
+                    if len(data) != 10 or data[0] & 2:
+                        return None
+                    data = bytes([data[0] & 0x10]) + data[1:]
+                chunks.append(tag + struct.pack("<I", len(data)) + data + (b"\0" if len(data) & 1 else b""))
+            elif tag not in (b"EXIF", b"XMP ", b"ICCP"):
+                return None
+            pos = padded
+        if pos != len(raw) or not any(c[:4] in (b"VP8 ", b"VP8L") for c in chunks):
+            return None
+        body = b"WEBP" + b"".join(chunks)
+        return b"RIFF" + struct.pack("<I", len(body)) + body
+    if fmt == "jpeg" and raw.startswith(b"\xff\xd8") and raw.endswith(b"\xff\xd9"):
+        out, pos, baseline = bytearray(raw[:2]), 2, False
+        while pos + 4 <= len(raw) and raw[pos] == 255:
+            marker = raw[pos + 1]
+            length = int.from_bytes(raw[pos + 2:pos + 4], "big")
+            end = pos + 2 + length
+            if length < 2 or end > len(raw):
+                return None
+            if marker == 0xC0:
+                baseline = True
+            if marker == 0xDA:
+                if not baseline:
+                    return None
+                # Only byte-stuffed entropy and restart markers may precede EOI.
+                scan = raw[end:-2]
+                if re.search(rb"\xff(?![\x00\xd0-\xd7])", scan):
+                    return None
+                return bytes(out) + raw[pos:]
+            if marker not in (*range(0xE0, 0xF0), 0xFE):
+                out.extend(raw[pos:end])
+            pos = end
+    return None
+
+
 @transaction.atomic
-def save_media(upload, alt="", optimize=None, generate_sizes=None, uploaded_by=None):
+def save_media(upload, alt="", optimize=None, generate_sizes=None, uploaded_by=None, prepared=False):
     alt = single_line(alt).strip()
     if len(alt) > 128:
         raise MediaError("متن جایگزین بیش از ۱۲۸ نویسه است.")
@@ -200,13 +252,25 @@ def save_media(upload, alt="", optimize=None, generate_sizes=None, uploaded_by=N
     optimize = config.optimize if optimize is None else optimize
     generate_sizes = config.generate_sizes if generate_sizes is None else generate_sizes
     image, source_format = decode_image(upload)
+    source_size = image.size
     fmt = config.output_format if optimize else source_format
     # Apply the dimension limit even when optional compression is disabled.
     image = resize(image, MAX_IMAGE_DIMENSION, MAX_IMAGE_DIMENSION)
     if optimize:
         image = resize(image, min(config.max_width, MAX_IMAGE_DIMENSION))
     quality = config.quality if optimize else 95
-    outputs = {"original": (image.width, image.height, encode(image, fmt, quality, optimize))}
+    original = None
+    expected = {"output_format": config.output_format, "quality": config.quality, "max_width": config.max_width}
+    if prepared == expected and optimize and image.size == source_size and source_format == fmt and fmt in ("webp", "jpeg"):
+        upload.seek(0)
+        raw = upload.read(MAX_BYTES + 1)
+        # Removing orientation or a color profile without converting pixels changes appearance.
+        with Image.open(io.BytesIO(raw)) as encoded:
+            if encoded.getexif().get(274, 1) == 1 and not encoded.info.get("icc_profile") and encoded.mode in ("RGB", "RGBA", "L"):
+                original = clean_encoded_image(raw, fmt)
+    if original is None:
+        original = encode(image, fmt, quality, optimize)
+    outputs = {"original": (image.width, image.height, original)}
     if generate_sizes:
         for size in config.sizes:
             variant = resize(image, size["width"], size["height"])

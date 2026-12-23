@@ -1,0 +1,80 @@
+/* Panel field borders and focus states, including composite controls. */
+:root, [data-theme="light"] {
+  --field-border:var(--border-default);
+  --field-hover-border:var(--border-strong);
+  --field-focus-border:#3974d4;
+  --field-focus-ring:rgba(37, 99, 235, .16);
+}
+[data-theme="dark"] {
+  --field-border:var(--border-default);
+  --field-hover-border:#40516a;
+  --field-focus-border:#4778b5;
+  --field-focus-ring:rgba(59, 130, 246, .16);
+}
+
+/* Base dimensions can be adjusted by the containing layout. */
+.input, .textarea {
+  width:100%; height:38px; padding-inline:12px;
+  border-radius:var(--radius-md); border:1px solid var(--field-border);
+  background:var(--bg-surface); font-size:13px;
+  transition:border-color var(--fast), box-shadow var(--fast);
+}
+.input::placeholder, .textarea::placeholder { color:var(--text-muted); }
+html :is(.input, .textarea, textarea):where(:not([type="checkbox"], [type="radio"], [type="range"])) {
+  border-color:var(--field-border);
+}
+html :is(.input, .textarea, textarea):not(:disabled, :focus):hover {
+  border-color:var(--field-hover-border);
+}
+html :is(.input, .textarea, textarea):focus {
+  border-color:var(--field-focus-border);
+  outline:none;
+  box-shadow:0 0 0 3px var(--field-focus-ring);
+}
+
+/* The wrapper owns the border when a counter or resize handle is present. */
+html .ui-textarea:focus-within,
+html .search-input-pill:focus-within,
+html .pager__jump:focus-within,
+html .cselect.is-open .cselect__trigger,
+html .cselect__trigger:focus-visible {
+  border-color:var(--field-focus-border);
+  outline:none;
+  box-shadow:0 0 0 3px var(--field-focus-ring);
+}
+html .pager__jump-input:focus,
+html .command-input input:focus {
+  outline:none;
+  box-shadow:none;
+}
+html .command-input:focus-within {
+  border-bottom-color:var(--field-focus-border);
+}
+html .ui-textarea > :is(input, textarea):focus {
+  border-color:transparent;
+  outline:none;
+  box-shadow:none;
+}
+html .ui-textarea.is-at-limit,
+html .ui-textarea.is-at-limit:focus-within {
+  border-color:var(--danger);
+}
+html .ui-textarea.is-at-limit:focus-within {
+  box-shadow:0 0 0 3px var(--danger-bg);
+}
+html :is(.input, .textarea).is-error:focus,
+html :is(.input, .textarea)[aria-invalid="true"]:focus {
+  border-color:var(--danger);
+  box-shadow:0 0 0 3px var(--danger-bg);
+}
+html input:is([type="checkbox"], [type="radio"], [type="range"]):focus-visible {
+  outline:2px solid var(--field-focus-border);
+  outline-offset:3px;
+}
+@media (forced-colors:active) {
+  html :is(.input, .textarea, textarea):focus,
+  html .ui-textarea:focus-within, html .cselect__trigger:focus-visible {
+    outline:2px solid Highlight;
+    outline-offset:2px;
+  }
+}

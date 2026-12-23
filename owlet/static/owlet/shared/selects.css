@@ -1,0 +1,40 @@
+/* Shared single-choice controls. Native selects retain form values and events. */
+html .cselect { position:relative; min-width:0; width:100%; }
+html .cselect__trigger {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  width:100%; min-width:0; height:36px; padding:0 11px; font:inherit; font-size:12.5px;
+  color:var(--text-primary); background:var(--bg-surface); border:1px solid var(--border-default);
+  border-radius:var(--radius-md, 8px); cursor:pointer; text-align:start;
+  transition:border-color 150ms ease, box-shadow 150ms ease;
+}
+html .cselect__trigger:hover:not(:disabled) { border-color:var(--border-strong); }
+html .cselect.is-open .cselect__trigger, html .cselect__trigger:focus-visible {
+  border-color:var(--accent); outline:none; box-shadow:0 0 0 3px var(--accent-soft);
+}
+html .cselect__trigger:disabled { opacity:.55; cursor:not-allowed; }
+html .cselect__value { display:flex; align-items:center; gap:7px; min-width:0; overflow:hidden; }
+html .cselect__chevron { width:14px; height:14px; flex:none; color:var(--text-muted); transition:transform 180ms ease; }
+html .cselect.is-open .cselect__chevron { transform:rotate(180deg); color:var(--accent); }
+html .cselect__menu {
+  position:absolute; inset-inline:0; top:calc(100% + 5px); z-index:95;
+  padding:4px; background:var(--bg-elevated); border:1px solid var(--border-default);
+  border-radius:var(--radius-md, 8px); box-shadow:var(--shadow-sm, 0 8px 24px #0003);
+  max-height: min(280px, 60vh); overflow-y:auto; overscroll-behavior:contain;
+  opacity:0; visibility:hidden; pointer-events:none; transform:translateY(-4px);
+  transition:opacity 160ms ease, transform 160ms ease, visibility 160ms;
+}
+html .cselect.opens-up:not(.modal *) .cselect__menu { top:auto; bottom:calc(100% + 5px); transform:translateY(4px); }
+html .cselect.is-open .cselect__menu { opacity:1; visibility:visible; pointer-events:auto; transform:translateY(0); }
+html .cselect__option {
+  display:flex; align-items:center; gap:7px; width:100%; padding:8px 10px;
+  font:inherit; font-size:12.5px; text-align:start; color:var(--text-primary);
+  border:0; border-radius:var(--radius-sm, 6px); background:transparent; cursor:pointer;
+}
+html .cselect__option:hover, html .cselect__option:focus-visible { background:var(--bg-hover); outline:none; }
+html .cselect__option.is-selected { background:var(--accent-soft); color:var(--accent); font-weight:600; }
+html .cselect__option:disabled { opacity:.5; cursor:not-allowed; }
+html .modal .cselect__menu { position:fixed; inset:auto; transform:none; max-height: min(280px, 60vh); z-index:100; }
+.gallery-select { min-width:132px; }
+@media (prefers-reduced-motion:reduce) {
+  html .cselect__menu, html .cselect__trigger, html .cselect__chevron { transition:opacity 80ms linear; transform:none !important; }
+}

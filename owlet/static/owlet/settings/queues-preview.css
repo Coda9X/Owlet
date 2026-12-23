@@ -402,7 +402,6 @@
       transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
     }
     .input-wrap .input { padding-inline-start: 34px; }
-    .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
     .input.is-error { border-color: var(--danger); box-shadow: 0 0 0 3px var(--danger-bg); }
     .input[readonly], .input:disabled {
       background: var(--bg-subtle); color: var(--text-muted); border-color: var(--border-default);
@@ -458,37 +457,6 @@
     .field__hint { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
     .field__error { display: none; font-size: 11.5px; color: var(--danger-text); line-height: 1.5; margin-top: 2px; }
     .field__error.is-visible { display: block; }
-
-    /* Custom Select (.cselect — origin-aware scale from trigger) */
-    .cselect { position: relative; width: 100%; }
-    .cselect__trigger {
-      width: 100%; height: 36px; padding: 0 11px; border-radius: var(--radius-md);
-      border: 1px solid var(--border-default); background: var(--bg-surface);
-      display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px;
-      transition: border-color 140ms ease, box-shadow 140ms ease;
-    }
-    .cselect.is-open .cselect__trigger { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
-    .cselect__chevron { width: 14px; height: 14px; color: var(--text-muted); transition: transform 180ms var(--ease-out); }
-    .cselect.is-open .cselect__chevron { transform: rotate(180deg); }
-    .cselect__menu {
-      position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 95;
-      background: var(--bg-elevated); border: 1px solid var(--border-default); border-radius: var(--radius-md);
-      box-shadow: var(--shadow-sm); padding: 4px;
-      transform-origin: top center;
-      opacity: 0; visibility: hidden; pointer-events: none;
-      transform: translateY(-4px) scale(0.97);
-      transition: opacity var(--dur-menu) var(--ease-out), transform var(--dur-menu) var(--ease-out), visibility var(--dur-menu);
-    }
-    .cselect.is-open .cselect__menu { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0) scale(1); }
-    .cselect__option {
-      width: 100%; padding: 7px 10px; border-radius: var(--radius-sm); font-size: 12.5px;
-      display: flex; align-items: center; justify-content: space-between; text-align: start;
-      transition: background-color 120ms ease, color 120ms ease;
-    }
-    @media (hover: hover) and (pointer: fine) {
-      .cselect__option:hover { background: var(--bg-hover); color: var(--accent); }
-    }
-    .cselect__option.is-selected { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 
     /* Custom Checkbox (rock-solid vertical-align & absolute ::after) */
     .checkbox {
@@ -587,7 +555,6 @@
       display: inline-flex; align-items: center; height: 30px; border-radius: 7px;
       border: 1px solid var(--border-default); background: var(--bg-surface); overflow: hidden;
     }
-    .pager__jump:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
     .pager__jump input { width: 46px; height: 100%; text-align: center; font-size: 12px; color: var(--text-primary); }
     .pager__jump button {
       height: 100%; padding: 0 8px; font-size: 11px; font-weight: 600;

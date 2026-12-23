@@ -9,7 +9,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from PIL import Image, PngImagePlugin
 
-from .media_service import MediaError, save_file, save_media, settings_data, validate_options
+from .media_service import MediaError, clean_encoded_image, save_file, save_media, settings_data, validate_options
 from .models import Media, MediaFileCleanup, MediaSettings
 
 
@@ -22,6 +22,40 @@ def image_upload():
 
 
 class MediaTests(TestCase):
+    def test_prepared_images_keep_encoded_pixels_and_remove_metadata(self):
+        config = MediaSettings.load()
+        for fmt in ("webp", "jpeg"):
+            with self.subTest(format=fmt):
+                config.output_format = fmt
+                config.save()
+                buffer = io.BytesIO()
+                exif = Image.Exif()
+                exif[270] = "private-data"
+                Image.new("RGB", (200, 100), "red").save(
+                    buffer, fmt.upper(), quality=config.quality, exif=exif)
+                raw = buffer.getvalue()
+                cleaned = clean_encoded_image(raw, fmt)
+                self.assertIsNotNone(cleaned)
+                self.assertNotIn(b"private-data", cleaned)
+                options = {"output_format": fmt, "quality": config.quality, "max_width": config.max_width}
+                upload = SimpleUploadedFile("sample." + fmt, raw)
+                with patch("owlet.media_service.encode", side_effect=AssertionError("unexpected re-encode")):
+                    media = save_media(upload, optimize=True, generate_sizes=False, prepared=options)
+                self.assertEqual((Path(self.directory.name) / media.storage_key).read_bytes(), cleaned)
+
+    def test_prepared_image_respects_dimension_limit_and_settings(self):
+        config = MediaSettings.load()
+        config.output_format = "webp"
+        config.save()
+        buffer = io.BytesIO()
+        Image.new("RGB", (1500, 900), "blue").save(buffer, "WEBP")
+        options = {"output_format": "webp", "quality": config.quality, "max_width": config.max_width}
+        media = save_media(SimpleUploadedFile("sample.webp", buffer.getvalue()),
+                           optimize=True, generate_sizes=False, prepared=options)
+        with Image.open(Path(self.directory.name) / media.storage_key) as image:
+            self.assertLessEqual(max(image.size), 1024)
+            self.assertEqual(image.size, (media.width, media.height))
+
     def test_generic_upload_is_private_attachment_and_uses_generated_key(self):
         user = get_user_model().objects.create_superuser(username="file-admin", password="test-password")
         self.client.force_login(user)

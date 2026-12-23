@@ -54,6 +54,14 @@ def upload_chunk(request):
                 raise ValueError
             if any(type(data.get(k)) is not bool for k in ("optimize", "generate_sizes")):
                 raise ValueError
+            prepared = data.get("prepared_image")
+            if prepared is not None and (
+                not isinstance(prepared, dict) or set(prepared) != {"output_format", "quality", "max_width"}
+                or prepared["output_format"] not in ("webp", "jpeg")
+                or type(prepared["quality"]) is not int or not 1 <= prepared["quality"] <= 100
+                or type(prepared["max_width"]) is not int or not 64 <= prepared["max_width"] <= 1024
+            ):
+                raise ValueError
         except (ValueError, KeyError, TypeError):
             return error("مشخصات آپلود نامعتبر است.")
         cleanup_expired(directory)
@@ -65,7 +73,8 @@ def upload_chunk(request):
         except FileExistsError:
             return error("دوباره تلاش کنید.", 409)
         token = signing.dumps({"id": ident, "user": request.user.pk, "size": size, "name": name, "image": image,
-                               "optimize": data["optimize"], "generate_sizes": data["generate_sizes"]},
+                               "optimize": data["optimize"], "generate_sizes": data["generate_sizes"],
+                               "prepared_image": prepared},
                               salt=SALT)
         return JsonResponse({"token": token, "chunk_size": CHUNK_BYTES if image else FILE_CHUNK_BYTES})
     try:
@@ -109,7 +118,8 @@ def upload_chunk(request):
                 upload = File(stream, name="upload")
                 if info.get("image", True):
                     media = save_media(upload, optimize=info["optimize"],
-                                       generate_sizes=info["generate_sizes"], uploaded_by=request.user)
+                                       generate_sizes=info["generate_sizes"], uploaded_by=request.user,
+                                       prepared=info.get("prepared_image"))
                 else:
                     import json
                     try:
