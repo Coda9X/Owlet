@@ -1,0 +1,61 @@
+/* Keycaps share their geometry; contexts supply the colors. */
+.keycaps {
+  display:inline-flex;
+  direction:ltr;
+  align-items:center;
+  gap:3px;
+  flex:none;
+  --key-bg:var(--bg-canvas);
+  --key-color:var(--text-secondary);
+  --key-border:var(--border-default);
+}
+.keycaps > kbd {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  box-sizing:border-box;
+  min-width:20px;
+  height:20px;
+  margin:0;
+  padding:0 4px;
+  border:1px solid var(--key-border);
+  border-radius:4px;
+  background:var(--key-bg);
+  color:var(--key-color);
+  font:600 10px/14px system-ui, sans-serif;
+  white-space:nowrap;
+}
+.btn--primary .keycaps {
+  --key-bg:rgb(0 0 0 / 20%);
+  --key-color:inherit;
+  --key-border:transparent;
+  margin-inline-start:3px;
+}
+.sidebar-edge-tip .keycaps {
+  --key-bg:#f1f2f4;
+  --key-color:#30343b;
+  --key-border:transparent;
+}
+[data-theme="dark"] .sidebar-edge-tip .keycaps {
+  --key-bg:#334155;
+  --key-color:#e2e8f0;
+  --key-border:#475569;
+}
+.ui-tooltip:not([hidden]):has(.keycaps) {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  white-space:nowrap;
+}
+.ui-tooltip .keycaps {
+  --key-bg:rgb(148 163 184 / 20%);
+  --key-color:inherit;
+  --key-border:transparent;
+}
+.ui-tooltip .keycaps > kbd { height:18px; min-width:17px; }
+.ui-tooltip .keycaps > kbd,
+.sidebar-edge-tip .keycaps > kbd {
+  font-size:12px;
+  line-height:1;
+  height:20px;
+}

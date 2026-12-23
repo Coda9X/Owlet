@@ -1,0 +1,15 @@
+.queues-module { position:relative; min-width:0; container-type:normal; }
+main:has(.queues-module) { will-change:auto; transform:none; }
+.queues-module .filters-grid { grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr)); }
+.queues-module .queues-content { padding:0; }
+
+.queues-module .page-head h1 {
+  font-family:var(--font-sans);
+  font-size:20px;
+  font-weight:700;
+  line-height:30px;
+  letter-spacing:-0.02em;
+  margin:0;
+}
+.queues-module .page-head { margin-bottom:0; min-height:36px; }
+.queues-module .page-divider { margin-block:18px; }

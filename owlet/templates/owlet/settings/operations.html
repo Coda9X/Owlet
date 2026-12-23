@@ -1,0 +1,191 @@
+<section class="queues-module" data-theme="light">
+<div class="queues-content">
+      <div class="page-head">
+        <div class="page-head__title">
+          
+          <span class="count-chip tabular" id="totalJobsChip">۱۸</span>
+        </div>
+        <div class="head-actions">
+          <button type="button" class="live-pill is-live" id="liveToggleBtn" aria-pressed="true">
+            <span class="live-dot"></span>
+            <span id="liveLabel">پایش زنده</span>
+          </button>
+          <button type="button" class="btn btn--secondary btn--icon refresh-spin" id="refreshBtn" data-tip="بروزرسانی" aria-label="بروزرسانی">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          </button>
+        </div>
+      </div>
+
+      
+      <section class="card">
+        <!-- Toolbar -->
+        <div class="table-toolbar">
+          <div class="input-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input class="input" id="jobSearch" type="search" placeholder="جستجوی نام وظیفه، شناسه UUID، پی‌لود یا پیام خطا..." />
+          </div>
+          <div class="toolbar-right">
+            <div class="filter-toggle-wrap">
+              <button type="button" class="btn btn--secondary btn--icon" id="toggleFiltersBtn" data-tip="فیلترها" aria-label="نمایش فیلترها" aria-expanded="false">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+              </button>
+              <span class="filter-count tabular" id="activeFilterCount">۰</span>
+            </div>
+          </div>
+
+          <!-- Zero-shift opaque Bulk Bar -->
+          <div class="bulk-bar" id="bulkBar">
+            <span class="tabular" id="bulkText">۰ مورد انتخاب شده</span>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn--secondary btn--sm" id="bulkClearBtn">لغو انتخاب</button>
+              <button type="button" class="btn btn--warning-soft btn--sm" id="bulkPauseBtn">متوقف کردن</button>
+              <button type="button" class="btn btn--success-soft btn--sm" id="bulkResumeBtn">از سر گیری</button>
+              <button type="button" class="btn btn--primary btn--sm" id="bulkRetryBtn">راه‌اندازی مجدد</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Smooth Collapsible Filters (hidden by default) -->
+        <div class="filters-collapse" id="filtersCollapse">
+          <div class="filters-collapse__inner">
+            <div class="filters-panel">
+              <div class="filters-grid">
+                <div class="field">
+                  <label>وضعیت</label>
+                  <div class="cselect" data-filter="status">
+                    <button type="button" class="cselect__trigger"><span class="cselect__value">همه وضعیت‌ها</span><svg class="cselect__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button>
+                    <div class="cselect__menu">
+                      <button type="button" class="cselect__option is-selected" data-value="all">همه وضعیت‌ها</button>
+                      <button type="button" class="cselect__option" data-value="processing">در حال اجرا</button>
+                      <button type="button" class="cselect__option" data-value="pending">در انتظار</button>
+                      <button type="button" class="cselect__option" data-value="paused">متوقف‌شده</button>
+                      <button type="button" class="cselect__option" data-value="done">انجام‌شده</button>
+                      <button type="button" class="cselect__option" data-value="failed">خطا</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>نوع وظیفه</label>
+                  <div class="cselect" data-filter="task">
+                    <button type="button" class="cselect__trigger"><span class="cselect__value">همه وظایف</span><svg class="cselect__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button>
+                    <div class="cselect__menu">
+                      <button type="button" class="cselect__option is-selected" data-value="all">همه وظایف</button>
+                      <button type="button" class="cselect__option" data-value="media.sync_alt">media.sync_alt</button>
+                      <button type="button" class="cselect__option" data-value="media.generate_thumbnail">media.generate_thumbnail</button>
+                      <button type="button" class="cselect__option" data-value="mail.send_verification">mail.send_verification</button>
+                      <button type="button" class="cselect__option" data-value="sitemap.rebuild">sitemap.rebuild</button>
+                      <button type="button" class="cselect__option" data-value="post.scheduled_publish">post.scheduled_publish</button>
+                      <button type="button" class="cselect__option" data-value="cleanup.temp_files">cleanup.temp_files</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>بازه زمانی</label>
+                  <div class="cselect" data-filter="range">
+                    <button type="button" class="cselect__trigger"><span class="cselect__value">همه زمان‌ها</span><svg class="cselect__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button>
+                    <div class="cselect__menu">
+                      <button type="button" class="cselect__option is-selected" data-value="all">همه زمان‌ها</button>
+                      <button type="button" class="cselect__option" data-value="1h">۱ ساعت اخیر</button>
+                      <button type="button" class="cselect__option" data-value="24h">۲۴ ساعت اخیر</button>
+                      <button type="button" class="cselect__option" data-value="7d">۷ روز اخیر</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>مرتب‌سازی</label>
+                  <div class="cselect" data-filter="sort">
+                    <button type="button" class="cselect__trigger"><span class="cselect__value">جدیدترین</span><svg class="cselect__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button>
+                    <div class="cselect__menu">
+                      <button type="button" class="cselect__option is-selected" data-value="newest">جدیدترین</button>
+                      <button type="button" class="cselect__option" data-value="oldest">قدیمی‌ترین</button>
+                      <button type="button" class="cselect__option" data-value="attempts">بیشترین تلاش</button>
+                      <button type="button" class="cselect__option" data-value="status">وضعیت</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="filters-chips">
+                <label class="chip-check"><input class="checkbox" type="checkbox" data-bool="hasError" /> دارای خطا</label>
+                <label class="chip-check"><input class="checkbox" type="checkbox" data-bool="onlyPaused" /> فقط متوقف‌شده‌ها</label>
+                <label class="chip-check"><input class="checkbox" type="checkbox" data-bool="onlyActive" /> در صف یا در حال اجرا</label>
+                <button type="button" class="btn btn--ghost btn--sm" id="resetFiltersBtn" style="margin-inline-start:auto;">پاک کردن فیلترها</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Smart Dynamic Pagination -->
+        <div class="pager pager--top" id="pagerTop" aria-label="صفحه‌بندی بالای جدول"></div>
+
+        <!-- Jobs Table -->
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="width:48px; text-align:center;"><input class="checkbox" type="checkbox" id="checkAll" aria-label="انتخاب همه" /></th>
+                <th style="width:30%;">وظیفه / شناسه</th>
+                <th style="width:17%; text-align:center;">وضعیت</th>
+                <th style="width:11%; text-align:center;">تلاش‌ها</th>
+                <th style="width:24%;">زمان اجرا / آخرین وضعیت</th>
+                <th style="width:112px; text-align:center;">عملیات</th>
+              </tr>
+            </thead>
+            <tbody id="jobsBody"></tbody>
+          </table>
+          <div class="empty-state" id="emptyState">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="16" width="18" height="4" rx="1"/></svg>
+            <strong style="color:var(--text-primary); font-size:14px;">عملیاتی با این مشخصات پیدا نشد</strong>
+            <span style="font-size:12px;">عبارت جستجو یا فیلترهای انتخابی را تغییر دهید.</span>
+          </div>
+        </div>
+
+        <!-- Bottom Smart Dynamic Pagination -->
+        <div class="pager pager--bottom" id="pagerBottom" aria-label="صفحه‌بندی پایین جدول"></div>
+      </section>
+    </div><!-- Left-Side Quick-View Job Detail Drawer -->
+  <div class="drawer" id="jobDrawer" aria-hidden="true">
+    <div class="drawer__backdrop" data-close-drawer></div>
+    <div class="drawer__panel" role="dialog" aria-modal="true" aria-label="جزئیات عملیات صف">
+      <div class="drawer__head">
+        <div style="display:flex; flex-direction:column; gap:6px; min-width:0;">
+          <strong id="dTaskName" class="task-name" style="font-size:14px;"></strong>
+          <div id="dStatusWrap"></div>
+        </div>
+        <button type="button" class="btn btn--ghost btn--icon btn--sm" data-close-drawer aria-label="بستن">✕</button>
+      </div>
+      <div class="drawer__body">
+        <div class="info-row">
+          <span>شناسه (UUID)</span>
+          <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+            <strong id="dUuid" class="task-uuid" style="font-size:11.2px;"></strong>
+            <button type="button" class="uuid-copy-btn" id="copyUuidBtn">کپی</button>
+          </div>
+        </div>
+        <div class="info-row"><span>تعداد تلاش</span><strong id="dAttempts" class="ltr-iso tabular"></strong></div>
+        <div class="info-row"><span>زمان زمان‌بندی</span><strong id="dRunAt" class="tabular"></strong></div>
+        <div class="info-row"><span>زمان قفل (locked_at)</span><strong id="dLockedAt" class="tabular"></strong></div>
+        <div class="info-row"><span>تاریخ ایجاد</span><strong id="dCreatedAt" class="tabular"></strong></div>
+        <div class="info-row"><span>آخرین بروزرسانی</span><strong id="dUpdatedAt" class="tabular"></strong></div>
+
+        <div class="drawer-section">
+          <div class="drawer-section__head">
+            <span>داده ورودی (Payload)</span>
+            <button type="button" class="uuid-copy-btn" id="copyPayloadBtn">کپی JSON</button>
+          </div>
+          <pre class="code-box" id="dPayload"></pre>
+        </div>
+
+        <div class="drawer-section" id="dErrorSection" style="display:none;">
+          <div class="drawer-section__head" style="color:var(--danger-text);">
+            <span>آخرین خطا (last_error)</span>
+            <button type="button" class="uuid-copy-btn" id="copyErrorBtn">کپی خطا</button>
+          </div>
+          <pre class="code-box code-box--error" id="dError"></pre>
+        </div>
+      </div>
+      <div class="drawer__foot" id="dFooterActions"></div>
+    </div>
+  </div>
+<div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
+
+</section>

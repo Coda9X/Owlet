@@ -1,0 +1,95 @@
+/* Shared panel motion. Reuse these rules for new dialogs and drawers. */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-modal: 250ms;
+  --dur-drawer: 320ms;
+}
+
+/* Keep the container rendered so closing transitions can finish. */
+.modal {
+  display:flex;
+  visibility:hidden;
+  pointer-events:none;
+  transition:visibility 0s var(--dur-modal);
+}
+.modal.is-open { visibility:visible; pointer-events:auto; transition-delay:0s; }
+.modal .overlay {
+  opacity:0;
+  transition:opacity var(--dur-modal) var(--ease-out);
+}
+.modal.is-open .overlay { opacity:1; }
+.modal .modal__dialog {
+  opacity:0;
+  transform:translateY(6px);
+  
+  transition:opacity var(--dur-modal) var(--ease-out), transform var(--dur-modal) var(--ease-out);
+}
+.modal.is-open .modal__dialog { opacity:1; transform:none; }
+
+.drawer {
+  visibility:hidden;
+  pointer-events:none;
+  transition:visibility 0s var(--dur-drawer);
+}
+.drawer.is-open { visibility:visible; pointer-events:auto; transition-delay:0s; }
+.drawer .drawer__backdrop {
+  opacity:0;
+  transition:opacity var(--dur-modal) var(--ease-out);
+}
+.drawer.is-open .drawer__backdrop { opacity:1; }
+.drawer .drawer__panel {
+  transform:translateX(-100%);
+  transition:transform var(--dur-drawer) var(--ease-drawer);
+}
+.drawer.is-open .drawer__panel { transform:translateX(0); }
+.drawer[data-side="right"] .drawer__panel { transform:translateX(100%); }
+.drawer[data-side="right"].is-open .drawer__panel { transform:translateX(0); }
+
+/* Native dialogs retain their top-layer position during exit. */
+dialog:not(.notification-drawer) {
+  opacity:0;
+  transform:translateY(6px);
+  
+  transition:opacity var(--dur-modal) var(--ease-out),
+    transform var(--dur-modal) var(--ease-out),
+    display var(--dur-modal) allow-discrete, overlay var(--dur-modal) allow-discrete;
+}
+dialog:not(.notification-drawer)[open] { opacity:1; transform:none; }
+
+.notification-drawer {
+  transform:translateX(-100%);
+  transition:transform var(--dur-drawer) var(--ease-drawer),
+    display var(--dur-drawer) allow-discrete, overlay var(--dur-drawer) allow-discrete;
+}
+.notification-drawer[open] { transform:translateX(0); }
+
+dialog::backdrop {
+  background-color:transparent;
+  transition:background-color var(--dur-modal) var(--ease-out),
+    backdrop-filter var(--dur-modal) var(--ease-out),
+    display var(--dur-modal) allow-discrete, overlay var(--dur-modal) allow-discrete;
+}
+dialog[open]::backdrop { background-color:var(--backdrop); }
+dialog:not([open])::backdrop { background-color:transparent; backdrop-filter:none; }
+@starting-style {
+  dialog:not(.notification-drawer)[open] { opacity:0; transform:translateY(6px); }
+  .notification-drawer[open] { transform:translateX(-100%); }
+  dialog[open]::backdrop { background-color:transparent; }
+}
+
+/* Reduced motion keeps the fade and removes movement. */
+@media (prefers-reduced-motion:reduce) {
+  .modal .modal__dialog, .drawer .drawer__panel,
+  .notification-drawer, dialog:not(.notification-drawer) {
+    transform:none !important;
+    opacity:0;
+    transition:opacity var(--dur-modal) var(--ease-out),
+      display var(--dur-modal) allow-discrete, overlay var(--dur-modal) allow-discrete;
+  }
+  .modal.is-open .modal__dialog, .drawer.is-open .drawer__panel,
+  .notification-drawer[open], dialog:not(.notification-drawer)[open] { opacity:1; }
+}
+
+
+

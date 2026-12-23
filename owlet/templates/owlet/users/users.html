@@ -1,0 +1,133 @@
+<section class="card">
+<div class="table-toolbar">
+          <div class="input-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input class="input" id="userSearch" type="search" placeholder="جستجوی کاربر.." />
+          </div>
+          <div class="filter-toggle-wrap">
+            <button type="button" class="btn btn--secondary btn--icon" id="toggleFiltersBtn" aria-controls="usersFiltersCollapse" data-tip="فیلترها" aria-label="نمایش فیلترها" aria-expanded="false">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            </button>
+            <span class="filter-count tabular" id="activeFilterCount">۰</span>
+          </div>
+          <a class="btn btn--primary new-user-btn" href="/panel/users/add/" data-route data-shortcut="newUser"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>کاربر جدید</span><span data-shortcut-keys="newUser"></span></a>
+          
+          <div class="bulk-bar" id="bulkBar">
+            <span class="tabular" id="bulkText">۰ کاربر انتخاب شده</span>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn--secondary btn--sm" id="bulkClearBtn">لغو انتخاب</button>
+              <button type="button" class="btn btn--danger btn--sm" id="bulkDeleteBtn">حذف گروهی</button>
+            </div>
+          </div>
+        </div>
+
+        
+        <div class="filters-collapse" id="usersFiltersCollapse" inert>
+        <div class="filters-collapse__inner">
+        <div class="filters-panel" id="filtersPanel">
+          <div class="filters-grid"><div class="field"><label>نقش</label><div class="cselect" data-filter="role"><button type="button" class="cselect__trigger" aria-expanded="false"><span class="cselect__value">همه دسترسی</span><svg class="cselect__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button><div class="cselect__menu"><button type="button" class="cselect__option is-selected" data-value="all">همه دسترسی</button><button type="button" class="cselect__option" data-value="dev">Dev</button><button type="button" class="cselect__option" data-value="store_manager">مدیر فروشگاه</button><button type="button" class="cselect__option" data-value="admin">ادمین</button><button type="button" class="cselect__option" data-value="customer">مشتری</button><button type="button" class="cselect__option" data-value="user">کاربر</button></div></div></div><div class="field"><label>وضعیت</label><div class="cselect" data-filter="verification"><button type="button" class="cselect__trigger" aria-expanded="false"><span class="cselect__value">همه</span><svg class="cselect__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button><div class="cselect__menu"><button type="button" class="cselect__option is-selected" data-value="all">همه</button><button type="button" class="cselect__option" data-value="verified">تایید شده</button><button type="button" class="cselect__option" data-value="pending">منتظر تایید</button><button type="button" class="cselect__option" data-value="rejected">رد شده</button><button type="button" class="cselect__option" data-value="unverified">تایید نشده</button></div></div></div><div class="field"><label>تاریخ ایجاد</label><div class="cselect" data-filter="created"><button type="button" class="cselect__trigger" aria-expanded="false"><span class="cselect__value">همه زمان‌ها</span><svg class="cselect__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button><div class="cselect__menu"><button type="button" class="cselect__option is-selected" data-value="all">همه زمان‌ها</button><button type="button" class="cselect__option" data-value="7">۷ روز اخیر</button><button type="button" class="cselect__option" data-value="30">۳۰ روز اخیر</button><button type="button" class="cselect__option" data-value="90">۳ ماه اخیر</button></div></div></div><div class="field"><label>آخرین ورود</label><div class="cselect" data-filter="lastSeen"><button type="button" class="cselect__trigger" aria-expanded="false"><span class="cselect__value">همه</span><svg class="cselect__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button><div class="cselect__menu"><button type="button" class="cselect__option is-selected" data-value="all">همه</button><button type="button" class="cselect__option" data-value="1">۲۴ ساعت اخیر</button><button type="button" class="cselect__option" data-value="7">۷ روز اخیر</button><button type="button" class="cselect__option" data-value="30">۳۰ روز اخیر</button></div></div></div><div class="field"><label>مرتب‌سازی</label><div class="cselect" data-filter="sort"><button type="button" class="cselect__trigger" aria-expanded="false"><span class="cselect__value">جدیدترین</span><svg class="cselect__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button><div class="cselect__menu"><button type="button" class="cselect__option is-selected" data-value="newest">جدیدترین</button><button type="button" class="cselect__option" data-value="oldest">قدیمی‌ترین</button><button type="button" class="cselect__option" data-value="lastSeen">آخرین ورود</button><button type="button" class="cselect__option" data-value="name">بر اساس نام</button></div></div></div></div><div class="contact-chips"><label class="chip-check"><input class="checkbox" type="checkbox" data-contact="hasPhone"> دارای شماره تلفن</label><label class="chip-check"><input class="checkbox" type="checkbox" data-contact="noPhone"> بدون شماره تلفن</label><label class="chip-check"><input class="checkbox" type="checkbox" data-contact="hasEmail"> دارای ایمیل</label><label class="chip-check"><input class="checkbox" type="checkbox" data-contact="noEmail"> بدون ایمیل</label><button type="button" class="btn btn--ghost btn--sm" id="resetFiltersBtn" style="margin-inline-start:auto">پاک کردن فیلترها</button></div></div></div></div><div class="pager pager--top" id="pagerTop" aria-label="صفحه‌بندی بالای جدول"></div>
+
+        
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="width:48px; text-align:center;"><input class="checkbox" type="checkbox" id="checkAll" aria-label="انتخاب همه" /></th>
+                <th style="width:28%;">کاربر</th>
+                <th style="width:22%;">نام</th>
+                <th style="width:18%;">نقش</th>
+                <th style="width:14%; text-align:center;">وضعیت</th>
+                <th>آخرین ورود</th>
+                <th style="width:96px; text-align:center;" aria-label="عملیات"></th>
+              </tr>
+            </thead>
+            <tbody id="usersBody"></tbody>
+          </table>
+          <div class="empty-state" id="emptyState">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+            <strong style="color:var(--text-primary); font-size:14px;">کاربری با این مشخصات پیدا نشد</strong>
+            <span style="font-size:12px;">عبارت جستجو یا فیلترهای انتخابی را تغییر دهید.</span>
+          </div>
+        </div>
+
+        
+        <div class="pager pager--bottom" id="pagerBottom" aria-label="صفحه‌بندی پایین جدول"></div>
+      </section>
+    
+<div class="modal" id="userModal" aria-hidden="true">
+  <div class="overlay" data-close></div>
+  <div class="modal__dialog" role="dialog" aria-modal="true" aria-labelledby="userModalTitle">
+    <div class="modal__head">
+      <h3 id="userModalTitle">ویرایش کاربر</h3>
+      <button type="button" class="btn btn--ghost btn--icon btn--sm" data-close aria-label="بستن">✕</button>
+    </div>
+    <form id="userForm" novalidate>
+      <div class="modal__body">
+        <div class="form-grid-2">
+          <div class="field"><label for="uUsername">نام کاربری</label><input class="input" id="uUsername" name="username" dir="ltr" aria-describedby="uUsernameError" required><span class="field__hint" id="usernameHint" hidden>نام کاربری غیرقابل ویرایش است.</span><span class="field__error" id="uUsernameError"></span></div>
+          <div class="field"><label for="uFullName">نام و نام خانوادگی</label><input class="input" id="uFullName" name="full_name"></div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field"><label for="uPhone">شماره تلفن</label><input class="input" id="uPhone" aria-describedby="uPhoneError" name="phone" type="tel" dir="ltr" inputmode="tel" maxlength="13" placeholder="0912 345 6789"><span class="field__error" id="uPhoneError"></span></div>
+          <div class="field"><label for="uEmail">ایمیل</label><input class="input" id="uEmail" aria-describedby="uEmailError" name="email" type="email" dir="ltr"><span class="field__error" id="uEmailError"></span></div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label id="roleLabel">نقش کاربری</label>
+            <div class="cselect" data-modal-field="role">
+              <button type="button" class="cselect__trigger" aria-labelledby="roleLabel"><span class="cselect__value"></span><svg class="cselect__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button>
+              <div class="cselect__menu">
+                <button type="button" class="cselect__option" data-value="user">کاربر</button>
+                
+                <button type="button" class="cselect__option" data-value="dev">Dev</button><button type="button" class="cselect__option" data-value="store_manager">مدیر فروشگاه</button><button type="button" class="cselect__option" data-value="admin">ادمین</button><button type="button" class="cselect__option" data-value="customer">مشتری</button>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label id="statusLabel">وضعیت حساب</label>
+            <div class="cselect" data-modal-field="status">
+              <button type="button" class="cselect__trigger" aria-labelledby="statusLabel"><span class="cselect__value"></span><svg class="cselect__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button>
+              <div class="cselect__menu">
+                <button type="button" class="cselect__option" data-value="verified">تایید شده</button>
+                <button type="button" class="cselect__option" data-value="pending">منتظر تایید</button>
+                <button type="button" class="cselect__option" data-value="rejected">رد شده</button>
+                <button type="button" class="cselect__option" data-value="unverified">تایید نشده</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="field" id="newPasswordField" hidden>
+          <div class="password-label"><label for="uPassword">رمز عبور</label><span class="password-strength" id="passwordStrength" role="status" aria-label="قدرت رمز عبور"><i></i><i></i><i></i></span></div>
+          <div class="password-wrap">
+            <input class="input" id="uPassword" name="password" type="password" autocomplete="new-password" dir="ltr" aria-describedby="passwordHint">
+            <div class="password-actions">
+              <button type="button" id="togglePassword" aria-label="نمایش رمز" data-tip="نمایش رمز"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              <button type="button" id="generatePassword" aria-label="تولید خودکار رمز" data-tip="تولید خودکار رمز"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2zM20 2v4m-2-2h4"/></svg></button>
+            </div>
+          </div>
+          <ul id="passwordHint" class="password-hint">
+            <li data-rule="length">حداقل ۱۶ نویسه</li>
+            <li data-rule="lower">حرف کوچک انگلیسی</li>
+            <li data-rule="upper">حرف بزرگ انگلیسی</li>
+            <li data-rule="digit">عدد انگلیسی</li>
+            <li data-rule="symbol">نشانه مانند ! یا #</li>
+          </ul>
+        </div>
+        <p class="field__error" id="userFormError" role="alert"></p>
+      </div>
+      <div class="modal__foot">
+        <button type="button" class="btn btn--secondary" data-close>انصراف</button>
+        <button type="submit" class="btn btn--primary" id="userSaveBtn">ذخیره تغییرات</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="deleteModal" aria-hidden="true">
+  <div class="overlay" data-close></div>
+  <div class="modal__dialog" style="max-width:400px" role="alertdialog" aria-modal="true" aria-labelledby="deleteTitle">
+    <div class="modal__head"><h3 id="deleteTitle">تأیید حذف</h3><button type="button" class="btn btn--ghost btn--icon btn--sm" data-close aria-label="بستن">✕</button></div>
+    <div class="modal__body"><p id="deleteMsg"></p><small id="deleteNote" class="delete-note" hidden></small><p class="field__error" id="deleteError" role="alert"></p></div>
+    <div class="modal__foot"><button type="button" class="btn btn--secondary" data-close>انصراف</button><span class="delete-confirm-wrap"><button type="button" class="btn btn--danger" id="confirmDeleteBtn" data-delete-confirm disabled>بله، حذف شود</button></span></div>
+  </div>
+</div>
