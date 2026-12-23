@@ -22,6 +22,11 @@ MAX_BYTES = 20 * 1024 * 1024
 MAX_PIXELS = 40_000_000
 MAX_IMAGE_DIMENSION = 1024
 MAX_FILE_BYTES = 512 * 1024 * 1024
+
+
+def media_filename_prefix(created_at, ident):
+    """Use one Unix-second timestamp and UUID for every variant of a media file."""
+    return f"{int(created_at.timestamp())}_{ident}"
 FORMATS = {"JPEG": "jpeg", "PNG": "png", "WEBP": "webp"}
 EXTENSIONS = {"jpeg": "jpg", "png": "png", "webp": "webp"}
 
@@ -118,7 +123,7 @@ def save_file(upload, name, thumbnail=None, uploaded_by=None):
     kind = "video" if video else "audio" if audio else "file"
     now = timezone.now()
     ident = uuid.uuid4()
-    folder = f"{now.year:04d}/{now.month:02d}/{ident}"
+    folder = f"{now.year:04d}/{now.month:02d}/{media_filename_prefix(now, ident)}"
     saved = []
     try:
         key = default_storage.save(folder + "-file.bin", upload)
@@ -281,7 +286,8 @@ def save_media(upload, alt="", optimize=None, generate_sizes=None, uploaded_by=N
     try:
         for _ in range(10):
             ident = uuid.uuid4()
-            keys = {slug: f"{folder}/{ident}-{slug}.{EXTENSIONS[fmt]}" for slug in outputs}
+            prefix = media_filename_prefix(now, ident)
+            keys = {slug: f"{folder}/{prefix}-{slug}.{EXTENSIONS[fmt]}" for slug in outputs}
             if Media.objects.filter(pk=ident).exists() or any(default_storage.exists(key) for key in keys.values()):
                 continue
             try:

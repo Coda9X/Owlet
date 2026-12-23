@@ -1,0 +1,33 @@
+/* Shared on/off control. The native checkbox owns state and keyboard behavior. */
+html .ui-switch-label {
+  display:inline-flex; align-items:center; gap:8px; cursor:pointer;
+}
+html input.ui-switch {
+  appearance:none; -webkit-appearance:none; position:relative; flex:none;
+  width:38px; height:22px; margin:0; padding:0; border:0;
+  border-radius:999px; background:var(--border-strong); cursor:pointer;
+}
+html input.ui-switch::before {
+  content:""; position:absolute; inset:0; border-radius:inherit;
+  background:var(--accent); opacity:0;
+}
+html input.ui-switch:checked::before { opacity:1; }
+html input.ui-switch::after {
+  content:""; position:absolute; top:3px; right:3px; width:16px; height:16px;
+  border-radius:50%; background:#fff; transform:translateX(0);
+}
+html input.ui-switch:checked::after { transform:translateX(-16px); }
+html input.ui-switch:focus-visible {
+  outline:2px solid var(--field-focus-border); outline-offset:3px;
+}
+html input.ui-switch:disabled { opacity:.5; cursor:not-allowed; }
+.ui-switch-label:has(input:disabled) { cursor:not-allowed; }
+@media (prefers-reduced-motion:no-preference) {
+  html input.ui-switch::before { transition:opacity 160ms var(--ease-out); }
+  html input.ui-switch::after { transition:transform 180ms var(--ease-out); }
+}
+@media (forced-colors:active) {
+  html input.ui-switch { border:1px solid ButtonText; }
+  html input.ui-switch::before { background:Highlight; }
+  html input.ui-switch::after { background:ButtonText; }
+}

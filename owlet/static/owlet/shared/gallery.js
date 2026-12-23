@@ -134,13 +134,23 @@ window.OwletGallery = (() => {
                 '<div class="media-details__preview-actions"><button type="button" class="btn btn--secondary btn--icon" disabled aria-label="ویرایش تصویر در آینده">' +
                 icon('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>') + '</button>' +
                 '<button type="button" class="btn btn--secondary btn--icon" data-fullscreen aria-label="نمایش تمام‌صفحه" title="نمایش تمام‌صفحه">' +
-                icon('<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>') + '</button></div></div>' : '') +
+                icon('<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>') + '</button></div></div>' :
+                media.kind === "video" ? '<div class="media-details__video"><video controls playsinline preload="metadata"></video></div>' : '') +
             '<form>' + (isImage ? '<label>Alt عکس<input type="text" class="input" data-single-line maxlength="128" name="alt"></label>' : '') +
             '<label>توضیحات<textarea class="input" rows="5" maxlength="1500" name="description"></textarea></label>' +
             '<div class="media-details__facts"></div><h3>لینک های فایل</h3>' +
             '<div class="media-details__files"></div><p class="gallery-error" role="alert"></p>' +
             '<div class="media-details__actions"><button class="btn btn--primary">ذخیره</button>' +
             (canDelete ? '<button type="button" class="btn btn--danger" data-delete aria-label="حذف فایل">حذف دائمی</button>' : '') + '</div></form></div>';
+        const video = body.querySelector("video");
+        if (video) {
+            const stage = video.closest(".media-details__video");
+            video.addEventListener("loadedmetadata", () => {
+                if (video.videoWidth && video.videoHeight)
+                    stage.style.setProperty("--media-ratio", video.videoWidth + " / " + video.videoHeight);
+            });
+            video.src = media.url;
+        }
         const preview = body.querySelector("img");
         if (preview) {
             preview.alt = media.alt || "";
@@ -224,7 +234,7 @@ window.OwletGallery = (() => {
         body.innerHTML =
             '<div class="gallery-settings-grid"><form class="gallery-settings-form">' +
             '<section class="gallery-opt-card"><h3>تنظیمات خروجی و فشرده‌سازی</h3>' +
-            '<label><input type="checkbox" name="optimize"> بهینه‌سازی پیش‌فرض</label>' +
+            '<label class="ui-switch-label"><input class="ui-switch" type="checkbox" role="switch" name="optimize"> بهینه‌سازی پیش‌فرض</label>' +
             '<div class="gallery-field"><span>فرمت خروجی</span><div class="gallery-format-group" role="group" aria-label="فرمت خروجی">' +
             '<input type="hidden" name="output_format">' +
             ["webp","jpeg","png"].map(f => '<button type="button" data-fmt="' + f + '" aria-pressed="false">' + f.toUpperCase().replace("WEBP","WebP") + '</button>').join("") +
@@ -233,7 +243,7 @@ window.OwletGallery = (() => {
             '<label>حداکثر عرض تصویر (پیکسل)<input class="input" name="max_width" type="number" min="64" max="1024" required></label></section>' +
             '<section class="gallery-opt-card"><div class="gallery-card-head"><h3>سایزهای خودکار</h3>' +
             '<button type="button" class="btn btn--secondary" data-add-size>+ افزودن سایز</button></div>' +
-            '<label><input type="checkbox" name="generate_sizes"> ساخت سایزهای مختلف</label>' +
+            '<label class="ui-switch-label"><input class="ui-switch" type="checkbox" role="switch" name="generate_sizes"> ساخت سایزهای مختلف</label>' +
             '<div class="gallery-size-head"><span>اسلاگ (Slug)</span><span>عرض (px)</span><span>ارتفاع (px)</span><span></span></div>' +
             '<div class="gallery-sizes"></div><p class="gallery-error" role="alert"></p>' +
             '<button class="btn btn--primary" type="submit">ذخیره تنظیمات</button></section></form>' +
@@ -484,9 +494,9 @@ window.OwletGallery = (() => {
             '<span class="gallery-dropzone__icon">' + uploadIcon + '</span>' +
             '<strong>فایل‌ها را اینجا رها کنید یا برای انتخاب کلیک کنید</strong><small>تصویر تا ۲۰ مگابایت، سایر فایل‌ها تا ۵۱۲ مگابایت</small>' +
             '<input type="file" multiple aria-label="انتخاب فایل"></label></div>' +
-            '<div class="gallery-upload-options"><div class="gallery-toggle-row"><label><input type="checkbox" data-optimize> <span data-opt-label>بهینه‌سازی</span></label>' +
-            '<label><input type="checkbox" data-sizes> <span data-size-label>ساخت سایز های مختلف</span></label>' +
-            '<label><input type="checkbox" data-video-optimize checked> بهینه‌سازی ویدیو</label></div>' +
+            '<div class="gallery-upload-options"><div class="gallery-toggle-row"><label class="ui-switch-label"><input class="ui-switch" type="checkbox" role="switch" data-optimize> <span data-opt-label>بهینه‌سازی</span></label>' +
+            '<label class="ui-switch-label"><input class="ui-switch" type="checkbox" role="switch" data-sizes> <span data-size-label>ساخت سایز های مختلف</span></label>' +
+            '<label class="ui-switch-label"><input class="ui-switch" type="checkbox" role="switch" data-video-optimize checked> بهینه‌سازی ویدیو</label></div>' +
             '</div><div class="gallery-upload-list" aria-live="polite"></div></div></section>' +
             '<section data-panel="settings" hidden></section><p class="gallery-error" role="alert"></p></section>';
         const root = app.querySelector(".gallery-page");

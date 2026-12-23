@@ -1,8 +1,10 @@
 import json
+import re
 
 from django.core.files.storage import default_storage
 from django.http import JsonResponse
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse, StreamingHttpResponse
+from django.utils.http import content_disposition_header
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
@@ -44,7 +46,66 @@ def serialize(media):
             "size": media.size, "variants": media.variants, "files": files, "created_at": media.created_at.isoformat()}
 
 
-@require_http_methods(["GET"])
+VIDEO_TYPES = {"mp4": "video/mp4", "m4v": "video/mp4", "mov": "video/quicktime",
+               "webm": "video/webm", "ogv": "video/ogg", "mkv": "video/x-matroska",
+               "avi": "video/x-msvideo"}
+
+
+def video_response(request, stream, media, content_type):
+    """Serve authenticated video byte ranges for seeking and progressive playback."""
+    size = media.size
+    start, end = 0, size - 1
+    requested = request.headers.get("Range")
+    if requested:
+        match = re.fullmatch(r"bytes=(\d{0,20})-(\d{0,20})", requested.strip())
+        if match and any(match.groups()) and size:
+            first, last = match.groups()
+            if first:
+                start = int(first)
+                end = min(int(last), size - 1) if last else size - 1
+            else:
+                start = max(0, size - int(last))
+            valid = 0 <= start <= end < size and (first or int(last) > 0)
+        else:
+            valid = False
+        if not valid:
+            stream.close()
+            response = HttpResponse(status=416)
+            response["Content-Range"] = f"bytes */{size}"
+            response["Cache-Control"] = "private, no-store"
+            return response
+
+    def chunks():
+        try:
+            stream.seek(start)
+            remaining = end - start + 1
+            while remaining > 0:
+                chunk = stream.read(min(65536, remaining))
+                if not chunk:
+                    break
+                remaining -= len(chunk)
+                yield chunk
+        finally:
+            stream.close()
+
+    if request.method == "HEAD":
+        stream.close()
+        response = HttpResponse(content_type=content_type)
+    else:
+        response = StreamingHttpResponse(chunks(), content_type=content_type)
+        response._resource_closers.append(stream.close)
+    response.status_code = 206 if requested else 200
+    response["Accept-Ranges"] = "bytes"
+    response["Content-Length"] = end - start + 1
+    if requested:
+        response["Content-Range"] = f"bytes {start}-{end}/{size}"
+    response["Content-Disposition"] = content_disposition_header(False, media.original_name or "video")
+    response["Cache-Control"] = "private, no-store"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+@require_http_methods(["GET", "HEAD"])
 def media_content(request, pk, variant):
     try:
         media = Media.objects.get(pk=pk)
@@ -56,6 +117,10 @@ def media_content(request, pk, variant):
         stream = default_storage.open(key, "rb")
     except (Media.DoesNotExist, FileNotFoundError):
         raise Http404
+    if media.kind == "video" and variant == "original":
+        extension = (media.original_name or "").rsplit(".", 1)[-1].lower()
+        if extension in VIDEO_TYPES:
+            return video_response(request, stream, media, VIDEO_TYPES[extension])
     if media.kind != "image" and variant == "original":
         response = FileResponse(stream, as_attachment=True, filename=media.original_name or "file",
                                 content_type="application/octet-stream")

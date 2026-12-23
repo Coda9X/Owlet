@@ -895,12 +895,8 @@ const document = {
       });
 
       const liveBtn = document.getElementById("liveToggleBtn");
-      const liveLabel = document.getElementById("liveLabel");
-      liveBtn.addEventListener("click", () => {
-        state.live = !state.live;
-        liveBtn.classList.toggle("is-live", state.live);
-        liveBtn.setAttribute("aria-pressed", String(state.live));
-        liveLabel.textContent = state.live ? "پایش زنده" : "پایش متوقف";
+      liveBtn.addEventListener("change", () => {
+        state.live = liveBtn.checked;
         showToast(state.live ? "پایش زنده وضعیت صف‌ها فعال شد." : "پایش زنده متوقف شد.", state.live ? "success" : "warning");
       });
 

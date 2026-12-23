@@ -95,9 +95,30 @@ class MediaTests(TestCase):
         media = save_file(upload, "clip.mp4", thumb)
         self.assertEqual(media.kind, "video")
         self.assertTrue(media.thumbnail_key.endswith(".webp"))
+        prefix = media.storage_key.removesuffix("-file.bin")
+        self.assertRegex(prefix, rf"^\d{{4}}/\d{{2}}/\d+_{media.pk}$")
+        self.assertEqual(media.thumbnail_key, prefix + "-thumb.webp")
         with self.assertRaises(MediaError):
             save_file(SimpleUploadedFile("bad.mp4", video), "bad.mp4", "not-base64")
         self.assertEqual(Media.objects.count(), 1)
+
+    def test_video_playback_requires_permission_and_supports_ranges(self):
+        payload = b"\x00\x00\x00\x18ftypisom" + b"example video bytes"
+        media = save_file(SimpleUploadedFile("clip.mp4", payload), "clip.mp4")
+        from django.urls import reverse
+        url = reverse("media-content", args=[media.pk, "original"])
+        self.assertIn(self.client.get(url).status_code, (401, 403))
+        user = get_user_model().objects.create_superuser(username="video-admin", password="test-password")
+        self.client.force_login(user)
+        response = self.client.get(url, HTTP_RANGE="bytes=4-10")
+        self.assertEqual(response.status_code, 206)
+        self.assertEqual(response["Content-Type"], "video/mp4")
+        self.assertEqual(response["Content-Range"], f"bytes 4-10/{len(payload)}")
+        self.assertEqual(b"".join(response.streaming_content), payload[4:11])
+        self.assertEqual(self.client.get(url, HTTP_RANGE="bytes=9999-").status_code, 416)
+        head = self.client.head(url)
+        self.assertEqual(head["Content-Length"], str(len(payload)))
+        self.assertEqual(head["Accept-Ranges"], "bytes")
 
     def test_gallery_format_filter_is_applied_before_pagination(self):
         user = get_user_model().objects.create_superuser(username="filter-admin", password="test-password")
@@ -119,7 +140,10 @@ class MediaTests(TestCase):
 
     def test_default_upload_scrubs_and_creates_variants(self):
         media = save_media(image_upload(), alt="نمونه")
-        self.assertRegex(media.storage_key, r"^\d{4}/\d{2}/[0-9a-f-]{36}-original\.webp$")
+        self.assertRegex(media.storage_key, rf"^\d{{4}}/\d{{2}}/\d+_{media.pk}-original\.webp$")
+        prefix = media.storage_key.removesuffix("-original.webp")
+        for slug, variant in media.variants.items():
+            self.assertEqual(variant["key"], f"{prefix}-{slug}.webp")
         self.assertEqual(media.alt, "نمونه")
         self.assertEqual(set(media.variants), {"thumb", "medium", "large"})
         with Image.open(Path(self.directory.name) / media.storage_key) as image:
