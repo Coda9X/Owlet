@@ -46,6 +46,7 @@ def serialize(user):
         else Role.Code.ADMIN if user.is_staff else Role.Code.USER
     )
     return {"id": user.pk,
+            "date_joined": user.date_joined.isoformat() if user.date_joined else None,
             "last_login": user.last_login.isoformat() if user.last_login else None,
             "role": role, "role_level": 10 if user.is_superuser else None,
             "full_access": user.is_superuser, "phone": profile.phone if profile else "",

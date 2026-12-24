@@ -1,4 +1,7 @@
 const app = document.querySelector("#app");
+const brokenSprite = document.currentScript?.dataset.brokenSprite;
+const brokenIcon = name => '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="' +
+    esc(brokenSprite) + '#' + name + '"></use></svg>';
 const root = document.documentElement;
 const side = document.querySelector("#sideNav");
 const fa = value => String(value).replace(/\d/g, digit => "۰۱۲۳۴۵۶۷۸۹"[digit]);
@@ -244,6 +247,67 @@ function pagerMarkup(page, total, pageSize, itemLabel = "کاربر") {
         '</span></div><div class="pager__controls">' + controls + '</div>';
 }
 
+let userExportState = null;
+function openUserExport(button) {
+    const dialog = document.querySelector("#userExportDialog");
+    if (!dialog || dialog.open) return;
+    const form = dialog.querySelector("form");
+    form.reset();
+    const error = dialog.querySelector(".user-export-error");
+    error.hidden = true;
+    const params = new URLSearchParams(location.search);
+    const state = {dialog, button, params, page:userPage};
+    userExportState = state;
+    const count = (scope, value) => {
+        if (userExportState !== state) return;
+        dialog.querySelector('[data-export-count="' + scope + '"]').textContent =
+            value == null ? "—" : fa(value.toLocaleString("en-US")) + " کاربر";
+    };
+    count("page", visibleIds.length);
+    dialog.querySelectorAll('[data-export-count="filtered"], [data-export-count="all"]').forEach(node => node.textContent = "…");
+    const filtered = new URLSearchParams(params);
+    filtered.set("page", 1);
+    api("users/?" + filtered).then(data => count("filtered", data.total)).catch(() => count("filtered", null));
+    api("users/?page=1").then(data => count("all", data.total)).catch(() => count("all", null));
+    dialog.onclose = () => {
+        if (userExportState === state) userExportState = null;
+        if (button.isConnected) button.focus();
+    };
+    dialog.showModal();
+}
+
+async function submitUserExport(form) {
+    const state = userExportState;
+    if (!state || !state.dialog.open) return;
+    const scope = form.elements.scope.value, format = form.elements.format.value;
+    const submit = form.querySelector("#userExportSubmit"), error = form.querySelector(".user-export-error");
+    if (submit.disabled) return;
+    submit.disabled = true;
+    error.hidden = true;
+    try {
+        const params = scope === "all" ? new URLSearchParams() : new URLSearchParams(state.params);
+        const users = [];
+        for (let page = scope === "page" ? state.page : 1; ; page++) {
+            params.set("page", page);
+            const data = await api("users/?" + params);
+            if (userExportState !== state || !state.dialog.open) return;
+            users.push(...data.users);
+            if (scope === "page" || !data.more) break;
+        }
+        const rows = [["شناسه کاربر", "نام کاربری", "نام", "ایمیل", "تلفن", "نقش", "وضعیت", "تاریخ عضویت", "آخرین ورود"],
+            ...users.map(user => [user.id, user.username, [user.first_name, user.last_name].filter(Boolean).join(" "),
+                user.email, user.phone, roleLabels[user.role] || user.role, verificationMeta[user.verification]?.label || "",
+                user.date_joined || "", user.last_login || ""])];
+        window.OwletUserExport.download(format, rows, users, scope);
+        state.dialog.close();
+    } catch (_) {
+        error.textContent = "خروجی آماده نشد. دوباره تلاش کنید.";
+        error.hidden = false;
+    } finally {
+        submit.disabled = false;
+    }
+}
+
 async function loadUsers(page = 1, navigation = false) {
     const token = ++listRevision;
     const search = document.querySelector("#userSearch");
@@ -265,8 +329,6 @@ async function loadUsers(page = 1, navigation = false) {
         '<td style="text-align:center"><span class="skel skel--check"></span></td>' +
         '<td><div class="user-cell"><span class="skel user-avatar"></span>' +
         '<div class="user-meta skel-meta">' + line(65) + line(48) + '</div></div></td>' +
-        '<td>' + line(54) + '</td><td><span class="skel skel--badge"></span></td>' +
-        '<td style="text-align:center"><span class="skel skel--status"></span></td>' +
         '<td>' + line(76) + '</td><td style="text-align:center"><div class="row-actions">' +
         '<span class="skel skel--action"></span><span class="skel skel--action"></span></div></td></tr>';
     const loading = setTimeout(() => {
@@ -282,19 +344,23 @@ async function loadUsers(page = 1, navigation = false) {
         visibleIds = data.users.map(user => user.id);
         visibleUsernames = new Map(data.users.map(user => [user.id, user.username]));
         document.querySelector("#usersBody").innerHTML = data.users.map(user => {
-            const name = [user.first_name, user.last_name].filter(Boolean).join(" ");
             const role = roleLabels[user.role] || roleLabels.user;
             const tone = user.role === "dev" ? "info" : user.is_staff ? "warning" : "neutral";
             const status = verificationMeta[user.verification] || verificationMeta.unverified;
             return '<tr><td style="text-align:center"><input class="checkbox row-check" type="checkbox" data-id="' + user.id + '"' +
                 (selected.has(user.id) ? ' checked' : '') + ' aria-label="انتخاب کاربر"></td>' +
                 '<td><div class="user-cell"><span class="user-avatar">' + esc(userInitials(user)) +
-                '</span><div class="user-meta"><span class="user-handle" dir="ltr">' + esc(user.username) +
-                '</span>' + ((user.phone || user.email) ? '<span class="user-contact" dir="ltr">' + esc(user.phone ? displayPhone(user.phone) : user.email) + '</span>' : '') +
-                '</div></div></td><td>' + esc(name || "—") + '</td><td><span class="badge badge--' + tone +
-                ' badge--plain">' + role + '</span></td><td style="text-align:center"><span class="status-icon status-icon--' +
+                '</span><div class="user-meta"><div class="user-heading"><span class="user-handle" dir="ltr">' + esc(user.username) +
+                '</span><span class="user-separator" aria-hidden="true">•</span><span class="badge badge--' + tone +
+                ' badge--plain badge--small' + (user.role === "dev" ? ' badge--latin' : '') +
+                '"><span class="badge__label">' + esc(role) + '</span></span></div><div class="user-details">' +
+                ((user.phone || user.email) ? '<span class="user-contact" dir="ltr">' + esc(user.phone ? displayPhone(user.phone) : user.email) + '</span>' : '') +
+                '<span class="user-indicators"><span class="user-indicator" tabindex="0" role="img" aria-label="رمز دوم: خاموش" data-tip="رمز دوم: خاموش">' + brokenIcon("shield-keyhole-minimalistic") + '</span>' +
+                '<span class="status-icon status-icon--' +
                 status.key + '" tabindex="0" role="img" aria-label="' + status.label +
-                '" data-tip="' + status.label + '">' + statusSvg(status.key) + '</span></td>' +
+                '" data-tip="' + status.label + '">' + statusSvg(status.key) + '</span>' +
+                '<span class="user-indicator" tabindex="0" role="img" aria-label="سوشال مدیا" data-tip="سوشال مدیا">' + brokenIcon("mention-square") + '</span></span></div>' +
+                '</div></div></td>' +
                 '<td><time class="user-visit"' + (user.last_login ? ' datetime="' + esc(user.last_login) +
                     '" data-tip="' + esc(numericVisitDate(user.last_login)) + '"' : '') + '>' +
                     esc(relativeVisit(user.last_login)) + '</time></td>' +
@@ -439,6 +505,15 @@ document.addEventListener("change", event => {
 });
 document.addEventListener("click", async event => {
     const target = event.target;
+    const download = target.closest("#downloadUsersBtn");
+    if (download) {
+        openUserExport(download);
+        return;
+    }
+    if (target.closest("#userExportDialog [data-close], #userExportDialog [data-export-cancel]")) {
+        document.querySelector("#userExportDialog")?.close();
+        return;
+    }
     const toggle = target.closest("#toggleFiltersBtn");
     if (toggle) {
         const collapse = document.querySelector("#usersFiltersCollapse");
@@ -710,6 +785,11 @@ async function deleteUsers(modal) {
     else { modal.close(); toast("کاربر حذف شد", "success"); refreshNotifications(); }
 }
 document.addEventListener("submit", async event => {
+    if (event.target.id === "userExportForm") {
+        event.preventDefault();
+        await submitUserExport(event.target);
+        return;
+    }
     if (event.target.id !== "userForm") return;
     event.preventDefault();
     event.stopPropagation();
@@ -978,15 +1058,14 @@ for (const parent of parents) {
 }
 
 const verificationMeta = {
-    verified: {key:"verified", label:"تایید شده", icon:'<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>'},
-    pending: {key:"pending", label:"منتظر تایید", icon:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>'},
-    rejected: {key:"rejected", label:"رد شده", icon:'<circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/>'},
-    unverified: {key:"unverified", label:"تایید نشده", icon:'<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/>'}
+    verified: {key:"verified", label:"تایید شده", icon:"check-circle"},
+    pending: {key:"pending", label:"منتظر تایید", icon:"clock-circle"},
+    rejected: {key:"rejected", label:"رد شده", icon:"close-circle"},
+    unverified: {key:"unverified", label:"تایید نشده", icon:"minus-circle"}
 };
 let modalOriginalName = "";
 function statusSvg(key) {
-    return '<svg class="status-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-        verificationMeta[key].icon + '</svg>';
+    return brokenIcon(verificationMeta[key].icon).replace('<svg ', '<svg class="status-glyph" ');
 }
 function decorateStatuses(scope) {
     scope.querySelectorAll('[data-filter="verification"] .cselect__option, [data-modal-field="status"] .cselect__option').forEach(option => {

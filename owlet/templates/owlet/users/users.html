@@ -5,11 +5,16 @@
             {% include 'owlet/shared/search-icon.html' with icon_class='input-wrap__icon-start' %}
             <input class="input" id="userSearch" type="search" placeholder="جستجوی کاربر.." />
           </div>
+          <div class="user-toolbar-actions">
           <div class="filter-toggle-wrap">
             <button type="button" class="btn btn--secondary btn--icon" id="toggleFiltersBtn" aria-controls="usersFiltersCollapse" data-tip="فیلترها" aria-label="نمایش فیلترها" aria-expanded="false">
               {% include 'owlet/shared/filter-icon.html' %}
             </button>
             <span class="filter-count tabular" id="activeFilterCount">۰</span>
+          </div>
+          <button type="button" class="btn btn--secondary btn--icon" id="downloadUsersBtn" data-tip="دانلود کاربران" aria-label="دانلود کاربران">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="{% static 'broken.svg' %}#download-minimalistic"></use></svg>
+          </button>
           </div>
           <a class="btn btn--primary new-user-btn" href="/panel/users/add/" data-route data-shortcut="newUser"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>کاربر جدید</span><span data-shortcut-keys="newUser"></span></a>
           
@@ -34,10 +39,7 @@
             <thead>
               <tr>
                 <th style="width:48px; text-align:center;"><input class="checkbox" type="checkbox" id="checkAll" aria-label="انتخاب همه" /></th>
-                <th style="width:28%;">کاربر</th>
-                <th style="width:22%;">نام</th>
-                <th style="width:18%;">نقش</th>
-                <th style="width:14%; text-align:center;">وضعیت</th>
+                <th style="width:55%;">کاربر</th>
                 <th>آخرین ورود</th>
                 <th style="width:96px; text-align:center;" aria-label="عملیات"></th>
               </tr>
@@ -54,6 +56,35 @@
         
         <div class="pager pager--bottom" id="pagerBottom" aria-label="صفحه‌بندی پایین جدول"></div>
       </section>
+
+<dialog id="userExportDialog" class="user-export-dialog" aria-labelledby="userExportTitle" aria-describedby="userExportDescription">
+  <header class="user-export-head">
+    <h2 id="userExportTitle">خروجی کاربران</h2>
+    <button type="button" class="modal-close" data-close aria-label="بستن">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="{% static 'broken.svg' %}#close"></use></svg>
+    </button>
+  </header>
+  <p id="userExportDescription">محدوده و قالب فایل خروجی را انتخاب کنید.</p>
+  <form id="userExportForm">
+    <fieldset class="user-export-options">
+      <legend class="user-export-sr">محدوده خروجی</legend>
+      <label class="user-export-option"><input type="radio" name="scope" value="filtered" checked><span>نتایج فیلترشده</span><small data-export-count="filtered">…</small></label>
+      <label class="user-export-option"><input type="radio" name="scope" value="page"><span>صفحه جاری</span><small data-export-count="page">…</small></label>
+      <label class="user-export-option"><input type="radio" name="scope" value="all"><span>همه کاربران</span><small data-export-count="all">…</small></label>
+    </fieldset>
+    <fieldset class="user-export-options">
+      <legend class="user-export-sr">قالب فایل</legend>
+      <label class="user-export-option"><input type="radio" name="format" value="xlsx"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="{% static 'broken.svg' %}#file-spreadsheet"></use></svg><span dir="ltr">Excel</span><small>ورک‌بوک xlsx</small></label>
+      <label class="user-export-option"><input type="radio" name="format" value="json" checked><svg viewBox="0 0 24 24" aria-hidden="true"><use href="{% static 'broken.svg' %}#file-braces"></use></svg><span dir="ltr">JSON</span><small>خام، همراه متادیتا</small></label>
+      <label class="user-export-option"><input type="radio" name="format" value="csv"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="{% static 'broken.svg' %}#file-text"></use></svg><span dir="ltr">CSV</span><small>سازگار با اکسل</small></label>
+    </fieldset>
+    <p class="user-export-error" role="alert" hidden></p>
+    <footer class="user-export-foot">
+      <button type="submit" class="btn btn--primary" id="userExportSubmit">دانلود خروجی</button>
+      <button type="button" class="btn btn--ghost" data-export-cancel>انصراف</button>
+    </footer>
+  </form>
+</dialog>
     
 <div class="modal" id="userModal" aria-hidden="true">
   <div class="overlay" data-close></div>
