@@ -813,6 +813,13 @@ function hideEdgeTip() {
 function updateEdgeLabel() {
     edgeToggle.setAttribute("aria-label", sidebarToggle.checked ? "باز کردن منو" : "بستن منو");
     edgeToggle.dataset.tip = sidebarToggle.checked ? "کلیک برای باز کردن" : "کلیک برای بستن";
+    const desktopToggle = document.querySelector("label.desktop-toggle[for='sidebar-collapse']");
+    const action = sidebarToggle.checked ? "باز کردن منو" : "بستن منو";
+    desktopToggle?.setAttribute("aria-label", action);
+    if (desktopToggle) {
+        desktopToggle.dataset.tip = action;
+        desktopToggle.querySelector("use")?.setAttribute("href", sidebarToggle.checked ? desktopToggle.dataset.iconOpen : desktopToggle.dataset.iconClose);
+    }
 }
 function toggleSidebar() {
     sidebarToggle.checked = !sidebarToggle.checked;

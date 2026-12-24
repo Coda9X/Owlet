@@ -839,9 +839,6 @@
         display: flex;
       }
       
-      #sidebar-collapse:checked ~ .workspace > header label[for="sidebar-collapse"] svg {
-        transform: rotate(180deg);
-      }
     }
 
     
