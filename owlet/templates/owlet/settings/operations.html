@@ -21,7 +21,7 @@
         <!-- Toolbar -->
         <div class="table-toolbar">
           <div class="input-wrap">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            {% include 'owlet/shared/search-icon.html' with icon_class='input-wrap__icon-start' %}
             <input class="input" id="jobSearch" type="search" placeholder="جستجوی نام وظیفه، شناسه UUID، پی‌لود یا پیام خطا..." />
           </div>
           <div class="toolbar-right">
@@ -151,7 +151,7 @@
           <strong id="dTaskName" class="task-name" style="font-size:14px;"></strong>
           <div id="dStatusWrap"></div>
         </div>
-        <button type="button" class="btn btn--ghost btn--icon btn--sm" data-close-drawer data-shortcut="dismiss" aria-label="بستن">✕</button>
+        <button type="button" class="btn btn--ghost btn--icon btn--sm" data-close-drawer data-shortcut="dismiss" aria-label="بستن">{% include 'owlet/shared/close-icon.html' %}</button>
       </div>
       <div class="drawer__body">
         <div class="info-row">

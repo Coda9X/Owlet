@@ -1,12 +1,13 @@
+{% load static %}
 <section class="card">
 <div class="table-toolbar">
           <div class="input-wrap">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            {% include 'owlet/shared/search-icon.html' with icon_class='input-wrap__icon-start' %}
             <input class="input" id="userSearch" type="search" placeholder="جستجوی کاربر.." />
           </div>
           <div class="filter-toggle-wrap">
             <button type="button" class="btn btn--secondary btn--icon" id="toggleFiltersBtn" aria-controls="usersFiltersCollapse" data-tip="فیلترها" aria-label="نمایش فیلترها" aria-expanded="false">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+              {% include 'owlet/shared/filter-icon.html' %}
             </button>
             <span class="filter-count tabular" id="activeFilterCount">۰</span>
           </div>
@@ -59,7 +60,7 @@
   <div class="modal__dialog" role="dialog" aria-modal="true" aria-labelledby="userModalTitle">
     <div class="modal__head">
       <h3 id="userModalTitle">ویرایش کاربر</h3>
-      <button type="button" class="btn btn--ghost btn--icon btn--sm" data-close aria-label="بستن">✕</button>
+      <button type="button" class="btn btn--ghost btn--icon btn--sm" data-close aria-label="بستن">{% include 'owlet/shared/close-icon.html' %}</button>
     </div>
     <form id="userForm" novalidate>
       <div class="modal__body">
@@ -101,8 +102,10 @@
           <div class="password-wrap">
             <input class="input" id="uPassword" name="password" type="password" autocomplete="new-password" dir="ltr" aria-describedby="passwordHint">
             <div class="password-actions">
-              <button type="button" id="togglePassword" aria-label="نمایش رمز" data-tip="نمایش رمز"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
-              <button type="button" id="generatePassword" aria-label="تولید خودکار رمز" data-tip="تولید خودکار رمز"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2zM20 2v4m-2-2h4"/></svg></button>
+              <button type="button" id="togglePassword" aria-label="نمایش رمز" aria-pressed="false" data-tip="نمایش رمز">
+                {% include 'owlet/shared/password-eye.html' %}
+              </button>
+              <button type="button" id="generatePassword" aria-label="تولید خودکار رمز" data-tip="تولید خودکار رمز"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="{% static 'broken.svg' %}#stars"></use></svg></button>
             </div>
           </div>
           <ul id="passwordHint" class="password-hint">

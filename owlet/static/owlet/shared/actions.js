@@ -1,7 +1,9 @@
 /* Shared icon actions and image interaction defaults. */
 (() => {
-    const trash = '<svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6m4-6v6"/></svg>';
-    window.PanelActions = {trash};
+    const sprite = document.currentScript.dataset.trashSprite;
+    const trash = '<svg class="action-icon panel-icon" width="24" height="24" data-trash-icon viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="' + sprite + '"></use></svg>';
+    const pen = '<svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="' + document.currentScript.dataset.penSprite + '"></use></svg>';
+    window.PanelActions = {trash, pen};
     function prepare(root) {
         const selector = "button, a.btn";
         const nodes = [...(root.matches?.(selector) ? [root] : []), ...root.querySelectorAll(selector)];
@@ -13,7 +15,6 @@
             node.dataset.trashReady = "1";
             if (!node.getAttribute("aria-label")) node.setAttribute("aria-label", label);
             node.dataset.tip = label;
-            node.title = label;
             node.innerHTML = trash;
             node.classList.add("btn--icon");
         }

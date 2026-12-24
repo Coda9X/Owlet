@@ -1,6 +1,6 @@
 /* Dismiss only when the pointer starts and ends on the backdrop. */
 (() => {
-    const closeIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
+    const closeIcon = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="' + document.currentScript.dataset.closeSprite + '"></use></svg>';
     function decorateClose(button) {
         if (button.dataset.modalCloseReady) return;
         button.dataset.modalCloseReady = '1';
@@ -34,7 +34,7 @@
         parent.append(dialog); dialog.showModal();
         return dialog;
     }
-    window.PanelModals = {createConfirm};
+    window.PanelModals = {createConfirm, closeIcon};
     window.PanelModals.alert = (message, title = 'خطا') => {
         const dialog = createConfirm({title, message, confirmLabel:'بستن'});
         dialog.setAttribute('role', 'alertdialog');

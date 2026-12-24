@@ -25,9 +25,9 @@
 <link rel="stylesheet" href="{% static 'owlet/shared/panel-extra.css' %}">
 <link rel="stylesheet" href="{% static 'owlet/shared/shortcuts.css' %}">
 <script src="{% static 'owlet/shared/shortcuts.js' %}" defer></script>
-<script src="{% static 'owlet/shared/modals.js' %}" defer></script>
+<script src="{% static 'owlet/shared/modals.js' %}" data-close-sprite="{% static 'broken.svg' %}#close" defer></script>
 <link rel="stylesheet" href="{% static 'owlet/shared/actions.css' %}">
-<script src="{% static 'owlet/shared/actions.js' %}" defer></script>
+<script src="{% static 'owlet/shared/actions.js' %}" data-trash-sprite="{% static 'linear.svg' %}#trash-bin-minimalistic" data-pen-sprite="{% static 'broken.svg' %}#pen" defer></script>
 <script src="{% static 'owlet/shared/upload-preview.js' %}" defer></script>
 <link rel="stylesheet" href="{% static 'owlet/shared/selects.css' %}">
 <script src="{% static 'owlet/shared/selects.js' %}" defer></script>
@@ -35,10 +35,12 @@
 <link rel="stylesheet" href="{% static 'owlet/vendor/plyr/plyr.css' %}">
 <link rel="stylesheet" href="{% static 'owlet/shared/video-player.css' %}">
 <script src="{% static 'owlet/shared/video-player.js' %}" defer></script>
-<script src="{% static 'owlet/shared/gallery.js' %}" defer></script>
+<script src="{% static 'owlet/shared/gallery.js' %}" data-broken-sprite="{% static 'broken.svg' %}" defer></script>
 <link rel="stylesheet" href="{% static 'owlet/shared/gallery.css' %}">
 <link rel="stylesheet" href="{% static 'owlet/shared/upload-preview.css' %}">
+<script src="{% static 'owlet/shared/notification-alerts.js' %}" data-sound-url="{% static 'owlet/audio/notification-pop.wav' %}" defer></script>
 <script src="{% static 'owlet/shared/panel.js' %}" defer></script>
+<script src="{% static 'owlet/shared/icon-motion.js' %}" data-motion-library="{% static 'motions.js' %}" defer></script>
 <script src="{% static 'owlet/settings/operations.js' %}" defer></script>
 <script src="{% static 'owlet/settings/queues-preview.js' %}" defer></script>
 <link rel="stylesheet" href="{% static 'owlet/settings/queues-preview.css' %}">
@@ -48,6 +50,7 @@
 <link rel="stylesheet" href="{% static 'owlet/shared/modals.css' %}">
 <link rel="stylesheet" href="{% static 'owlet/shared/fields.css' %}">
 <link rel="stylesheet" href="{% static 'owlet/shared/switches.css' %}">
+<link rel="stylesheet" href="{% static 'owlet/shared/icons.css' %}">
 </head>
 <body>
 
@@ -62,9 +65,9 @@
       <div><strong>Owlet</strong></div>
       <section class="sidebar-actions" aria-label="ابزارهای پنل">
         <div class="notification-wrap">
-          <button type="button" class="icon-btn bell-btn" id="notificationBtn" data-shortcut="notifications" aria-label="اعلان‌ها" aria-expanded="false" aria-controls="notificationPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="notificationDot" hidden></span></button>
+          <button type="button" class="icon-btn bell-btn" id="notificationBtn" data-shortcut="notifications" data-icon-motion="bell" data-notification-motion aria-label="اعلان‌ها" aria-expanded="false" aria-controls="notificationPanel"><svg class="panel-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="{% static 'linear.svg' %}#bell"></use></svg><span id="notificationDot" hidden></span></button>
           <dialog id="notificationPanel" class="panel-drawer notification-drawer" aria-labelledby="notificationTitle">
-            <header><h2 id="notificationTitle">اعلان‌ها</h2><button type="button" class="btn btn--secondary btn--icon" id="closeNotifications" data-shortcut="dismiss" aria-label="بستن اعلان‌ها">✕</button></header>
+            <header><h2 id="notificationTitle">اعلان‌ها</h2><button type="button" class="btn btn--secondary btn--icon" id="closeNotifications" data-shortcut="dismiss" aria-label="بستن اعلان‌ها">{% include 'owlet/shared/close-icon.html' %}</button></header>
             <div id="notificationEntries" class="panel-drawer__body notification-list" aria-live="polite"></div>
           </dialog>
         </div>
@@ -72,30 +75,30 @@
         
         
         <button class="icon-btn" id="themeBtn" data-tip="تغییر تم" aria-label="تغییر تم">
-          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg class="moon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="{% static 'broken.svg' %}#moon"></use></svg>
+          <svg class="sun" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="{% static 'broken.svg' %}#sun-2"></use></svg>
         </button>
       </section>
     </header>
     <div class="sidebar-search">
-      <button type="button" class="icon-btn" id="openPanelSearch" data-shortcut="search" aria-label="جستجو در پنل" aria-haspopup="dialog">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="M16 16l5 5"/></svg>
+      <button type="button" class="icon-btn" id="openPanelSearch" data-shortcut="search" data-icon-motion="search" aria-label="جستجو در پنل" aria-haspopup="dialog">
+        <svg class="panel-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><path d="M16 16l5 5"/></svg>
         <span class="sidebar-search-label">جستجو در پنل</span><span class="sidebar-search-keys" data-shortcut-keys="search"></span>
       </button>
       <hr class="sidebar-search-rule">
     </div>
     <nav id="sideNav"><section><h6>عمومی</h6><ul>
-<li><a href="/panel/" data-route data-label="داشبورد"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="{% static 'broken.svg' %}#widget-5"></use></svg><span>داشبورد</span></a></li>
-<li><a href="/panel/gallery/" data-route data-label="گالری"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="{% static 'broken.svg' %}#gallery-wide"></use></svg><span>گالری</span></a></li>
-<li><details id="usersMenu" open><summary><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="{% static 'broken.svg' %}#users-group-rounded"></use></svg><span>کاربران</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></summary>
+<li><a href="/panel/" data-route data-label="داشبورد"><svg class="panel-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="{% static 'broken.svg' %}#widget-5"></use></svg><span>داشبورد</span></a></li>
+<li><a href="/panel/gallery/" data-route data-label="گالری"><svg class="panel-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="{% static 'broken.svg' %}#gallery-wide"></use></svg><span>گالری</span></a></li>
+<li><details id="usersMenu" open><summary><svg class="panel-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="{% static 'broken.svg' %}#users-group-rounded"></use></svg><span>کاربران</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></summary>
 <ul><span class="tree-dot-active" aria-hidden="true"></span><li><a href="/panel/users" data-route>لیست کاربران</a></li><li><a href="/panel/users/roles/" data-route>دسترسی</a></li></ul></details></li>
 </ul><hr class="sidebar-section-rule"></section><section><h6>سیستم</h6><ul>
-<li><details id="settingsMenu" open><summary><svg class="settings-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="{% static 'linear.svg' %}#settings"></use></svg><span>تنظیمات</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></summary>
+<li><details id="settingsMenu" open><summary data-icon-motion="turn"><svg class="panel-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="{% static 'linear.svg' %}#settings"></use></svg><span>تنظیمات</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></summary>
 <ul><span class="tree-dot-active" aria-hidden="true"></span><li><a href="/panel/settings/operations/" data-route>عملیات</a></li></ul></details></li>
 </ul></section></nav>
     <hr class="sidebar-footer-rule">
     <footer><span id="avatar">م</span><div><strong id="accountName"></strong><small id="accountEmail"></small></div><button type="button" class="logout-btn" data-logout data-tip="خروج از حساب" aria-label="خروج از حساب">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <svg width="19" height="19" viewBox="0 0 24 24" style="transform:scaleX(-1)" aria-hidden="true" focusable="false"><use href="{% static 'broken.svg' %}#logout-2"></use></svg>
       </button></footer>
   </aside>
 
@@ -118,7 +121,7 @@
 </div>
 <dialog id="panelSearchDialog" class="command-dialog" aria-label="جستجوی پنل">
   <div class="command-input">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="M16 16l5 5"/></svg>
+    {% include 'owlet/shared/search-icon.html' %}
     <input id="panelSearch" type="search" placeholder="جستجوی صفحه یا کاربر..." autocomplete="off" aria-label="جستجو">
   </div>
   <div id="searchResults" class="command-results"></div>

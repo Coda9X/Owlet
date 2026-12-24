@@ -1,10 +1,13 @@
 /* Gallery UI. Image previews stay in the browser until an explicit upload. */
 window.OwletGallery = (() => {
+    const brokenSprite = document.currentScript.dataset.brokenSprite;
     const defaults = {optimize:true, generate_sizes:true, output_format:"webp", quality:80,
         max_width:1024, sizes:[]};
     const mime = {webp:"image/webp", jpeg:"image/jpeg", png:"image/png"};
     const sampleSizes = [{slug:"thumb", width:320, height:0}, {slug:"medium", width:768, height:0}];
     const icon = path => '<svg class="gallery-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">' + path + '</svg>';
+    const spriteIcon = name => '<svg class="gallery-icon panel-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="' + brokenSprite + '#' + name + '"></use></svg>';
+    const actionSpriteIcon = name => '<svg class="gallery-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="' + brokenSprite + '#' + name + '"></use></svg>';
     const uploadIcon = icon('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><path d="M12 3v12"/>');
     async function showProtectedImage(image, url) {
         try {
@@ -116,7 +119,7 @@ window.OwletGallery = (() => {
         const dlg = document.createElement("dialog");
         dlg.className = drawer ? "panel-drawer media-drawer" : "gallery-dialog";
         dlg.setAttribute("aria-label", title);
-        dlg.innerHTML = '<header><h2></h2><button type="button" class="btn btn--secondary" data-close>✕</button></header><div class="gallery-dialog__body' + (drawer ? ' panel-drawer__body' : '') + '"></div>';
+        dlg.innerHTML = '<header><h2></h2><button type="button" class="modal-close" data-close>' + PanelModals.closeIcon + '</button></header><div class="gallery-dialog__body' + (drawer ? ' panel-drawer__body' : '') + '"></div>';
         dlg.querySelector("h2").textContent = title;
         dlg.querySelector("[data-close]").setAttribute("aria-label", "بستن");
         dlg.querySelector("[data-close]").dataset.shortcut = "dismiss";
@@ -132,9 +135,9 @@ window.OwletGallery = (() => {
         body.innerHTML = '<div class="media-details">' +
             (isImage ? '<div class="media-details__visual"><img class="media-details__preview" draggable="false">' +
                 '<div class="media-details__preview-actions"><button type="button" class="btn btn--secondary btn--icon" disabled aria-label="ویرایش تصویر در آینده">' +
-                icon('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>') + '</button>' +
+                actionSpriteIcon('pen') + '</button>' +
                 '<button type="button" class="btn btn--secondary btn--icon" data-fullscreen aria-label="نمایش تمام‌صفحه" title="نمایش تمام‌صفحه">' +
-                icon('<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>') + '</button></div></div>' :
+                actionSpriteIcon('maximize-square-2') + '</button></div></div>' :
                 media.kind === "video" ? '<div class="media-details__video"><video controls playsinline preload="metadata"></video></div>' : '') +
             '<form>' + (isImage ? '<label>Alt عکس<input type="text" class="input" data-single-line maxlength="128" name="alt"></label>' : '') +
             '<label>توضیحات<textarea class="input" rows="5" maxlength="1500" name="description"></textarea></label>' +
@@ -205,16 +208,26 @@ window.OwletGallery = (() => {
                 link.append(details);
             }
             const overlay = document.createElement("span");
-            overlay.className = "media-file-copy__overlay"; overlay.textContent = "کپی";
+            overlay.className = "media-file-copy__overlay";
+            overlay.innerHTML = actionSpriteIcon('check') + '<span>کپی</span>';
+            const check = overlay.querySelector('svg');
+            const copyLabel = overlay.querySelector('span');
             overlay.setAttribute("aria-hidden", "true");
-            let reset;
+            let reset, checkMotion;
             row.onclick = async () => {
                 try {
                     await navigator.clipboard.writeText(file.key);
-                    overlay.textContent = "کپی شد"; row.classList.add("is-copied");
+                    copyLabel.textContent = "کپی شد"; row.classList.add("is-copied");
+                    checkMotion?.cancel();
+                    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    checkMotion = check.animate(reduced ? [{opacity:0}, {opacity:1}] : [
+                        {opacity:0, transform:'scale(.55)'},
+                        {opacity:1, transform:'scale(1.15)', offset:.65},
+                        {opacity:1, transform:'scale(1)'}
+                    ], {duration:reduced ? 150 : 350, easing:'ease-out'});
                     clearTimeout(reset);
                     reset = setTimeout(() => {
-                        row.classList.remove("is-copied"); overlay.textContent = "کپی";
+                        row.classList.remove("is-copied"); copyLabel.textContent = "کپی";
                     }, 1600);
                 } catch { body.querySelector(".gallery-error").textContent = "کپی مسیر ممکن نشد."; }
             };
@@ -399,7 +412,7 @@ window.OwletGallery = (() => {
                 '<input class="input" data-width type="number" min="1" max="8192" required placeholder="عرض">' +
                 '<input class="input" data-height type="number" min="0" max="8192" required placeholder="ارتفاع">' +
                 '<button type="button" class="btn btn--secondary" aria-label="حذف سایز">' +
-                icon('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6m4-6v6"/>') + '</button>';
+                PanelActions.trash + '</button>';
             row.querySelector("[data-slug]").setAttribute("aria-label", "اسلاگ");
             row.querySelector("[data-width]").setAttribute("aria-label", "عرض");
             row.querySelector("[data-height]").setAttribute("aria-label", "ارتفاع");
@@ -482,11 +495,11 @@ window.OwletGallery = (() => {
     async function mount(app, {api, csrf, esc, fa, pagerMarkup}) {
         app.innerHTML = '<section class="gallery-page">' +
             '<div class="gallery-tabs" role="tablist" aria-label="بخش‌های گالری">' +
-            '<button type="button" role="tab" data-tab="library" aria-selected="true">' + icon('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>') + ' کتابخانه رسانه</button>' +
-            '<button type="button" role="tab" data-tab="upload" aria-selected="false">' + uploadIcon + ' آپلود فایل <span data-queue-count hidden></span></button>' +
-            '<button type="button" role="tab" data-tab="settings" aria-selected="false">' + icon('<path d="M4 3v7m0 4v7M12 3v5m0 4v9M20 3v11m0 4v3M1 12h6m2-2h6m2 6h6"/>') + ' تنظیمات بهینه‌سازی</button></div>' +
+            '<button type="button" role="tab" data-tab="library" aria-selected="true">' + spriteIcon('gallery-wide') + '<span class="gallery-tab-label">کتابخانه رسانه</span></button>' +
+            '<button type="button" role="tab" data-tab="upload" aria-selected="false">' + spriteIcon('upload-minimalistic') + '<span class="gallery-tab-label">آپلود فایل</span><span data-queue-count hidden></span></button>' +
+            '<button type="button" role="tab" data-tab="settings" aria-selected="false">' + spriteIcon('tuning') + '<span class="gallery-tab-label">تنظیمات بهینه‌سازی</span></button></div>' +
             '<section data-panel="library" class="gallery-library"><div class="gallery-toolbar">' +
-            '<label class="gallery-search">' + icon('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>') + '<input class="input" type="search" placeholder="جستجو.." aria-label="جستجوی رسانه"></label>' +
+            '<label class="gallery-search">' + spriteIcon('magnifier') + '<input class="input" type="search" placeholder="جستجو.." aria-label="جستجوی رسانه"></label>' +
             '<div class="gallery-select"><select data-format aria-label="فرمت فایل"><option value="">همه فرمت‌ها</option><option value="webp">WebP</option><option value="jpeg">JPEG</option><option value="png">PNG</option><option value="video">ویدیو</option><option value="audio">صوت</option><option value="file">سایر فایل‌ها</option></select></div></div>' +
             '<div class="pager gallery-pager-top"></div><div class="gallery-grid"></div><div class="pager gallery-pager"></div></section>' +
             '<section data-panel="upload" class="gallery-upload" hidden><div class="gallery-upload-pad">' +
@@ -615,8 +628,8 @@ window.OwletGallery = (() => {
                     card.append(visual, fmt, overlay);
                     if (media.kind === "image" && !media.alt) {
                         const warning = document.createElement("span");
-                        warning.className = "badge badge--plain badge--compact badge--overlay badge--warning badge--latin gallery-tile__warning";
-                        warning.innerHTML = icon('<path d="M12 3 2 21h20L12 3zM12 9v4m0 4h.01"/>') + '<span class="badge__label">Alt</span>';
+                        warning.className = "badge badge--plain badge--small badge--overlay badge--warning badge--latin gallery-tile__warning";
+                        warning.innerHTML = '<svg class="badge__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="' + brokenSprite + '#danger-triangle"></use></svg><span class="badge__label">Alt</span>';
                         warning.querySelector("svg").classList.add("badge__icon");
                         card.append(warning);
                     }
@@ -661,13 +674,13 @@ window.OwletGallery = (() => {
                     actions.className = "gallery-tile__actions";
                     const edit = document.createElement("button");
                     edit.type = "button"; edit.setAttribute("aria-label", "جزئیات و ویرایش"); edit.title = "ویرایش";
-                    edit.innerHTML = icon('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>');
+                    edit.innerHTML = actionSpriteIcon('pen');
                     edit.onclick = () => card.click();
                     actions.append(edit);
                     if (data.can_delete) {
                         const remove = document.createElement("button");
                         remove.type = "button"; remove.setAttribute("aria-label", "حذف فایل"); remove.dataset.tip = "حذف فایل"; remove.className = "is-danger";
-                        remove.innerHTML = icon('<path d="M3 6h18M6 6l1 14h10l1-14"/>');
+                        remove.innerHTML = PanelActions.trash;
                         remove.onclick = () => confirmMediaDelete();
                         actions.append(remove);
                     }

@@ -74,7 +74,8 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 ICONS_D2_SPRITES = BASE_DIR / "node_modules" / "@icons-d2" / "svg" / "sprite"
-STATICFILES_DIRS = [ICONS_D2_SPRITES] if ICONS_D2_SPRITES.is_dir() else []
+ICONS_D2_MOTIONS = BASE_DIR / "node_modules" / "@icons-d2" / "animated" / "dist"
+STATICFILES_DIRS = [path for path in (ICONS_D2_SPRITES, ICONS_D2_MOTIONS) if path.is_dir()]
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "owlet.static_storage.VersionedStaticStorage"},

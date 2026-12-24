@@ -31,7 +31,7 @@ dialog.modal-confirm { position:fixed; inset:0; margin:auto; padding:0; width:mi
   color:var(--text-muted); cursor:pointer;
   transition:background-color 150ms var(--ease-out), color 150ms var(--ease-out), border-color 150ms var(--ease-out);
 }
-.modal-close svg { width:17px; height:17px; }
+.modal-close svg { width:24px; height:24px; }
 @media (hover:hover) and (pointer:fine) {
   .modal-close:hover { background:var(--bg-subtle); color:var(--text-primary); border-color:var(--border-default); }
 }

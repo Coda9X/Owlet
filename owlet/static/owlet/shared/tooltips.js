@@ -8,6 +8,8 @@
     document.body.append(tip);
     document.documentElement.classList.add("has-ui-tooltips");
     let active = null, pending = null, timer, hovered = null, focused = null, point = null;
+    let topLayer = false, fallbackDialog = null;
+    const supportsPopover = typeof tip.showPopover === "function";
 
     function prepare(root) {
         const nodes = [root, ...root.querySelectorAll("[title], button[aria-label], label[aria-label], aside nav a, aside nav summary")];
@@ -34,11 +36,22 @@
             if (ids.length) active.setAttribute("aria-describedby", ids.join(" "));
             else active.removeAttribute("aria-describedby");
         }
+        if (topLayer) {
+            try { tip.hidePopover(); } catch (_) {}
+        }
+        topLayer = false; fallbackDialog = null;
         active = null; point = null; tip.hidden = true;
+        tip.classList.remove("ui-tooltip--in-dialog");
+        tip.style.maxWidth = "";
     }
     function position() {
         if (!active || !active.isConnected || !active.getClientRects().length) { hide(); return; }
         const rect = active.getBoundingClientRect();
+        if (rect.bottom <= 0 || rect.top >= innerHeight || rect.right <= 0 || rect.left >= innerWidth) {
+            hide(); return;
+        }
+        const bounds = fallbackDialog ? fallbackDialog.getBoundingClientRect() :
+            {left:0, top:0, right:innerWidth, bottom:innerHeight};
         const width = tip.offsetWidth, height = tip.offsetHeight;
         let x, y;
         if (active.hasAttribute("data-tip-rail")) {
@@ -52,22 +65,43 @@
             y = rect.bottom + 8;
             if (y + height > innerHeight - 8) y = rect.top - height - 8;
         }
-        tip.style.left = Math.max(8, Math.min(innerWidth - width - 8, x)) + "px";
-        tip.style.top = Math.max(8, Math.min(innerHeight - height - 8, y)) + "px";
+        x = Math.max(bounds.left + 8, Math.min(bounds.right - width - 8, x));
+        y = Math.max(bounds.top + 8, Math.min(bounds.bottom - height - 8, y));
+        if (fallbackDialog) {
+            x += fallbackDialog.scrollLeft - bounds.left - fallbackDialog.clientLeft;
+            y += fallbackDialog.scrollTop - bounds.top - fallbackDialog.clientTop;
+        }
+        tip.style.left = x + "px";
+        tip.style.top = y + "px";
     }
     function show(node, options = {}) {
         hide();
         if (!node.isConnected) return;
         active = node; point = options.point || null;
-        // Keep the tooltip in the active dialog's top layer when needed.
-        const host = node.closest("dialog[open]") || document.body;
+        // A popover enters the browser top layer while remaining a descendant of
+        // the modal for accessibility. It cannot enlarge the dialog's scroll area.
+        const dialog = node.closest("dialog[open]");
+        const host = dialog || document.body;
         host.append(tip);
         const label = options.label ?? (node.matches('label[for="sidebar-collapse"]')
             ? (document.querySelector("#sidebar-collapse").checked ? "باز کردن" : "بستن") : node.dataset.tip);
         tip.replaceChildren(document.createTextNode(label || ""));
         if (node.dataset.shortcut && window.PanelShortcuts?.catalog[node.dataset.shortcut])
             tip.append(PanelShortcuts.renderNamed(document.createElement("span"), node.dataset.shortcut));
+        tip.style.left = "8px"; tip.style.top = "8px";
         tip.hidden = false;
+        if (supportsPopover) {
+            try {
+                tip.setAttribute("popover", "manual");
+                tip.showPopover();
+                topLayer = true;
+            } catch (_) { tip.removeAttribute("popover"); }
+        }
+        if (!topLayer && dialog) {
+            fallbackDialog = dialog;
+            tip.classList.add("ui-tooltip--in-dialog");
+            tip.style.maxWidth = Math.max(1, dialog.clientWidth - 16) + "px";
+        }
         const ids = (node.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
         node.setAttribute("aria-describedby", [...new Set([...ids, tip.id])].join(" "));
         position();
@@ -94,6 +128,9 @@
     document.addEventListener("keydown", event => { if (event.key === "Escape") hide(); }, true);
     document.addEventListener("scroll", position, true);
     window.addEventListener("resize", position);
+    document.addEventListener("close", event => {
+        if (active && event.target instanceof Element && event.target.contains(active)) hide();
+    }, true);
     document.addEventListener("click", hide, true);
     prepare(document.body);
     new MutationObserver(records => {

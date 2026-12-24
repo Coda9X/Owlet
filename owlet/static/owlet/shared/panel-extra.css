@@ -68,6 +68,23 @@ aside nav details:not([open]) > ul { display:none !important }
 .cselect__option[data-value="rejected"] .status-glyph { color:var(--danger) }
 .cselect__option[data-value="unverified"] .status-glyph { color:var(--text-muted) }
 #notificationBtn::before { display:none }
+#notificationBtn::after {
+  content:""; position:absolute; inset:-3px; border:1px solid var(--accent);
+  border-radius:11px; opacity:0; pointer-events:none;
+}
+#notificationBtn.is-notifying::after { animation:notification-border-pulse 1400ms ease-in-out; }
+@keyframes notification-border-pulse {
+  0%, 100% { opacity:0; box-shadow:0 0 0 0 var(--accent-soft); }
+  30%, 70% { opacity:1; box-shadow:0 0 0 3px var(--accent-soft); }
+  50% { opacity:.4; box-shadow:0 0 0 1px var(--accent-soft); }
+}
+@media (prefers-reduced-motion:reduce) {
+  #notificationBtn.is-notifying::after { animation-name:notification-border-fade; }
+  @keyframes notification-border-fade {
+    0%, 100% { opacity:0; }
+    50% { opacity:1; }
+  }
+}
 
 .modal .cselect__menu { position:fixed; inset:auto; transform:none; z-index:100; max-height:calc(100dvh - 24px); overflow-y:auto }
 @media (max-height:520px), (max-width:380px) {
@@ -136,9 +153,14 @@ body:has(> .modal.is-open) { overflow:hidden }
 .password-wrap { position:relative }
 .password-wrap .input { padding-left:68px !important }
 .password-actions { position:absolute; left:7px; top:50%; transform:translateY(-50%); display:flex; gap:3px }
-.password-actions button { display:grid; place-items:center; width:24px; height:24px; border:0; border-radius:5px; background:transparent; color:var(--text-muted); cursor:pointer }
+.password-actions button { display:grid; place-items:center; width:26px; height:26px; border:0; border-radius:5px; background:transparent; color:var(--text-muted); cursor:pointer }
 .password-actions button:hover { color:var(--accent); background:var(--accent-soft) }
-.password-actions svg { width:16px; height:16px }
+.password-actions svg { width:17px; height:17px }
+#togglePassword svg { transform:scaleX(-1); }
+#togglePassword .password-eye--hide,
+#togglePassword[aria-pressed="true"] .password-eye--show { display:none; }
+#togglePassword[aria-pressed="true"] .password-eye--hide { display:block; }
+#togglePassword[aria-pressed="true"] { color:var(--accent); background:var(--accent-soft); }
 .password-hint { color:var(--text-muted); font-size:11px; margin:0; padding-inline-start:18px; display:grid; gap:3px }
 .password-hint [data-met="true"] { color:var(--success) }
 @media (prefers-reduced-motion:reduce) {
@@ -977,4 +999,29 @@ body > aside > footer > .logout-btn {
 }
 @media (prefers-reduced-motion:reduce) {
   .sidebar-edge-toggle::before { transition:none; }
+}
+/* Keep the expanded sidebar's icon and label columns aligned. */
+@media (min-width:1025px) {
+  #sidebar-collapse:not(:checked) ~ aside > nav > section > ul > li > a,
+  #sidebar-collapse:not(:checked) ~ aside > nav > section > ul > li > details > summary {
+    display:grid;
+    grid-template-columns:24px minmax(0, 1fr);
+    align-items:center;
+  }
+  #sidebar-collapse:not(:checked) ~ aside > nav > section > ul > li > details > summary {
+    grid-template-columns:24px minmax(0, 1fr) 14px;
+  }
+  #sidebar-collapse:not(:checked) ~ aside > nav > section > ul > li > a > svg:first-child,
+  #sidebar-collapse:not(:checked) ~ aside > nav > section > ul > li > details > summary > svg:first-child {
+    display:block;
+    align-self:center;
+    justify-self:center;
+  }
+  #sidebar-collapse:not(:checked) ~ aside > nav details > ul {
+    margin-inline-start:34px;
+    margin-inline-end:10px;
+  }
+  #sidebar-collapse:not(:checked) ~ aside > nav details > ul > li > a {
+    padding-inline-start:5px;
+  }
 }

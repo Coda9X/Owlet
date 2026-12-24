@@ -1,0 +1,31 @@
+/* Display size for the selected Solar icons. SVG viewBox coordinates stay 24×24. */
+svg.panel-icon,
+aside nav svg.panel-icon,
+.icon-btn svg.panel-icon,
+.sidebar-search > button > svg.panel-icon,
+#app svg.panel-icon {
+  width:24px;
+  height:24px;
+  flex-shrink:0;
+}
+
+#openPanelSearch > svg.panel-icon,
+#notificationBtn > svg.panel-icon {
+  width:17px;
+  height:17px;
+}
+
+#app .gallery-tile__actions button > svg.panel-icon {
+  width:15px;
+  height:15px;
+}
+
+#app .gallery-tabs button > svg.panel-icon {
+  width:18px;
+  height:18px;
+}
+
+#app .gallery-search > svg.panel-icon {
+  width:16px;
+  height:16px;
+}
