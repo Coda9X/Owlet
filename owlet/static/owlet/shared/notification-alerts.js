@@ -1,26 +1,47 @@
 /* One notification state drives the title, new-alert sound and unread reminder. */
 (() => {
-    const soundUrl = document.currentScript.dataset.soundUrl;
     const title = document.title;
     const reminderDelay = 5 * 60 * 1000;
-    const sound = new Audio(soundUrl);
-    sound.volume = 0.35;
-    sound.preservesPitch = false;
-    sound.webkitPreservesPitch = false;
-    sound.playbackRate = 1.56;
-    let unread = 0, latestId = 0, reminder, pendingSound = false;
+    let unread = 0, latestId = 0, reminder, pendingSound = false, audioContext;
 
     function unlock() {
         if (!pendingSound || !unread) return;
-        playAlert();
+        audioContext ||= new AudioContext();
+        audioContext.resume().then(() => {
+            if (pendingSound && unread) playAlert();
+        }).catch(() => {});
     }
     function playAlert() {
         pendingSound = false;
-        sound.currentTime = 0;
-        const playback = sound.play();
-        playback?.catch(error => {
-            if (error.name === 'NotAllowedError' && unread) pendingSound = true;
-        });
+        if (!window.AudioContext) return;
+        audioContext ||= new AudioContext();
+        if (audioContext.state !== 'running') {
+            pendingSound = true;
+            return;
+        }
+        const now = audioContext.currentTime;
+        const master = audioContext.createGain();
+        master.gain.setValueAtTime(0.2, now);
+        master.connect(audioContext.destination);
+
+        // The reference is a short, clean two-tone notification that rises in pitch.
+        for (const note of [
+            {start:0, end:0.15, from:770, to:920, level:0.45},
+            {start:0.065, end:0.2, from:1080, to:1260, level:0.27}
+        ]) {
+            const oscillator = audioContext.createOscillator();
+            const envelope = audioContext.createGain();
+            const start = now + note.start, end = now + note.end;
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(note.from, start);
+            oscillator.frequency.exponentialRampToValueAtTime(note.to, end);
+            envelope.gain.setValueAtTime(0.0001, start);
+            envelope.gain.exponentialRampToValueAtTime(note.level, start + 0.009);
+            envelope.gain.exponentialRampToValueAtTime(0.0001, end);
+            oscillator.connect(envelope).connect(master);
+            oscillator.start(start);
+            oscillator.stop(end + 0.015);
+        }
     }
     function scheduleReminder() {
         clearTimeout(reminder);
