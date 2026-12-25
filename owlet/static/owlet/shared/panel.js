@@ -19,6 +19,37 @@ let current = null;
 let revision = 0;
 let listRevision = 0;
 let searchTimer;
+let usersTableObserver;
+function fitUserTableText(table) {
+    table.querySelectorAll("[data-ellipsis]").forEach(node => {
+        const full = node.dataset.fullText ??= node.textContent;
+        if (!node.clientWidth) return;
+        node.textContent = full;
+        if (node.scrollWidth <= node.clientWidth) {
+            node.removeAttribute("title");
+            return;
+        }
+        node.title = full;
+        const chars = Array.from(full);
+        let low = 0, high = chars.length;
+        while (low < high) {
+            const mid = Math.ceil((low + high) / 2);
+            node.textContent = chars.slice(0, mid).join("").trimEnd() + "..";
+            if (node.scrollWidth <= node.clientWidth) low = mid;
+            else high = mid - 1;
+        }
+        node.textContent = chars.slice(0, low).join("").trimEnd() + "..";
+    });
+}
+function watchUsersTable(body) {
+    const table = body.closest("table");
+    if (!table) return;
+    usersTableObserver?.disconnect();
+    usersTableObserver = new ResizeObserver(() => fitUserTableText(table));
+    usersTableObserver.observe(table);
+    fitUserTableText(table);
+    document.fonts?.ready.then(() => { if (table.isConnected) fitUserTableText(table); });
+}
 const csrf = () => document.cookie.split("; ").find(item => item.startsWith("csrftoken="))?.split("=")[1] || "";
 const loadingDelay = 150;
 async function api(path, method = "GET", data) {
@@ -329,7 +360,7 @@ async function loadUsers(page = 1, navigation = false) {
         '<td style="text-align:center"><span class="skel skel--check"></span></td>' +
         '<td><div class="user-cell"><span class="skel user-avatar"></span>' +
         '<div class="user-meta skel-meta">' + line(65) + line(48) + '</div></div></td>' +
-        '<td>' + line(76) + '</td><td style="text-align:center"><div class="row-actions">' +
+        '<td>' + line(100) + '</td><td>' + line(76) + '</td><td style="text-align:center"><div class="row-actions">' +
         '<span class="skel skel--action"></span><span class="skel skel--action"></span></div></td></tr>';
     const loading = setTimeout(() => {
         if (token !== listRevision || !body.isConnected) return;
@@ -350,18 +381,19 @@ async function loadUsers(page = 1, navigation = false) {
             return '<tr><td style="text-align:center"><input class="checkbox row-check" type="checkbox" data-id="' + user.id + '"' +
                 (selected.has(user.id) ? ' checked' : '') + ' aria-label="انتخاب کاربر"></td>' +
                 '<td><div class="user-cell"><span class="user-avatar">' + esc(userInitials(user)) +
-                '</span><div class="user-meta"><div class="user-heading"><span class="user-handle" dir="ltr">' + esc(user.username) +
+                '</span><div class="user-meta"><div class="user-heading"><span class="user-handle" dir="ltr" data-ellipsis>' + esc(user.username) +
                 '</span><span class="user-separator" aria-hidden="true">•</span><span class="badge badge--' + tone +
                 ' badge--plain badge--small' + (user.role === "dev" ? ' badge--latin' : '') +
                 '"><span class="badge__label">' + esc(role) + '</span></span></div><div class="user-details">' +
-                ((user.phone || user.email) ? '<span class="user-contact" dir="ltr">' + esc(user.phone ? displayPhone(user.phone) : user.email) + '</span>' : '') +
+                ((user.phone || user.email) ? '<span class="user-contact" dir="ltr" data-ellipsis>' + esc(user.phone ? displayPhone(user.phone) : user.email) + '</span>' : '') +
                 '<span class="user-indicators"><span class="user-indicator" tabindex="0" role="img" aria-label="رمز دوم: خاموش" data-tip="رمز دوم: خاموش">' + brokenIcon("shield-keyhole-minimalistic") + '</span>' +
                 '<span class="status-icon status-icon--' +
                 status.key + '" tabindex="0" role="img" aria-label="' + status.label +
                 '" data-tip="' + status.label + '">' + statusSvg(status.key) + '</span>' +
                 '<span class="user-indicator" tabindex="0" role="img" aria-label="سوشال مدیا" data-tip="سوشال مدیا">' + brokenIcon("mention-square") + '</span></span></div>' +
                 '</div></div></td>' +
-                '<td><time class="user-visit"' + (user.last_login ? ' datetime="' + esc(user.last_login) +
+                '<td><span class="user-name-text" data-ellipsis>' + esc([user.first_name, user.last_name].filter(Boolean).join(" ") || "—") + '</span></td>' +
+                '<td><time class="user-visit" data-ellipsis' + (user.last_login ? ' datetime="' + esc(user.last_login) +
                     '" data-tip="' + esc(numericVisitDate(user.last_login)) + '"' : '') + '>' +
                     esc(relativeVisit(user.last_login)) + '</time></td>' +
                 '<td style="text-align:center"><div class="row-actions">' + [["change","ویرایش"],["delete","حذف"]].map(([action,label]) =>
@@ -370,6 +402,7 @@ async function loadUsers(page = 1, navigation = false) {
                     (action === "delete" ? ' style="color:var(--danger)"' : '') + '>' + svgIcon(action) + '</a>').join("") +
                 '</div></td></tr>';
         }).join("");
+        watchUsersTable(document.querySelector("#usersBody"));
         document.querySelector("#emptyState").classList.toggle("is-open", !data.users.length);
         for (const id of ["pagerTop", "pagerBottom"]) document.getElementById(id).innerHTML = pagerMarkup(page, data.total, data.page_size);
         updateSelection();
@@ -586,7 +619,7 @@ document.addEventListener("click", async event => {
     }
     if (event.target.closest("#themeBtn")) {
         root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
-        try { localStorage.setItem("admin-ui-theme", root.dataset.theme); } catch (_) {}
+        OwletUiPreferences.update({theme:root.dataset.theme});
     }
 });
 document.addEventListener("submit", async event => {
@@ -625,7 +658,6 @@ document.addEventListener("submit", async event => {
     } catch (error) { errorBox.textContent = error.message; toast("ذخیره انجام نشد", "danger", error.message); }
     finally { button.disabled = false; updatePasswordStrength(); }
 });
-try { root.dataset.theme = localStorage.getItem("admin-ui-theme") === "dark" ? "dark" : "light"; } catch (_) {}
 window.addEventListener("popstate", render);
 api("session/").then(async data => {
     current = data.user;
@@ -874,6 +906,12 @@ document.addEventListener("keydown", event => {
 
 
 const sidebarToggle = document.querySelector("#sidebar-collapse");
+sidebarToggle.checked = OwletUiPreferences.get().sidebarCollapsed;
+function saveSidebarPreferences() {
+    const width = parseFloat(root.style.getPropertyValue("--sidebar-w"));
+    OwletUiPreferences.update({sidebarCollapsed:sidebarToggle.checked,
+        sidebarWidth:Number.isFinite(width) ? width : null});
+}
 const desktopSidebar = window.matchMedia("(min-width:1025px)");
 const edgeToggle = document.createElement("div");
 edgeToggle.setAttribute("role", "button");
@@ -930,8 +968,8 @@ document.documentElement.addEventListener("pointerleave", hideEdgeTip);
 edgeToggle.addEventListener("pointercancel", hideEdgeTip);
 let edgeDrag = null;
 let edgeDragged = false;
-const maxSidebarWidth = parseFloat(getComputedStyle(root).getPropertyValue("--sidebar-w")) || 260;
-const minExpandedSidebarWidth = 180;
+const maxSidebarWidth = OwletUiPreferences.maxSidebarWidth;
+const minExpandedSidebarWidth = OwletUiPreferences.minSidebarWidth;
 const sidebarCollapseThreshold = minExpandedSidebarWidth - 16;
 const sidebarCollapseDelay = 350;
 let sidebarCollapseTimer;
@@ -974,6 +1012,7 @@ edgeToggle.addEventListener("pointermove", event => {
     }
 });
 function finishEdgeDrag() {
+    if (edgeDrag && edgeDragged) saveSidebarPreferences();
     clearTimeout(sidebarCollapseTimer);
     sidebarCollapseTimer = null;
     edgeDrag = null;
@@ -987,6 +1026,7 @@ edgeToggle.addEventListener("click", () => {
     toggleSidebar();
 });
 sidebarToggle.addEventListener("change", updateEdgeLabel);
+sidebarToggle.addEventListener("change", () => { if (!edgeDrag) saveSidebarPreferences(); });
 window.addEventListener("blur", hideEdgeTip);
 desktopSidebar.addEventListener("change", hideEdgeTip);
 PanelShortcuts.register("sidebar", () => {

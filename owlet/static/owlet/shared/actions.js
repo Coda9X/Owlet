@@ -8,7 +8,7 @@
         const selector = "button, a.btn";
         const nodes = [...(root.matches?.(selector) ? [root] : []), ...root.querySelectorAll(selector)];
         for (const node of nodes) {
-            if (node.matches('[data-modal-action], [data-delete-confirm]')) continue;
+            if (node.matches('[data-modal-action], [data-delete-confirm], [data-action-composed]')) continue;
             if (node.dataset.trashReady) continue;
             const label = (node.getAttribute("aria-label") || node.textContent).trim();
             if (!/^(حذف|بله، حذف شود)/.test(label)) continue;

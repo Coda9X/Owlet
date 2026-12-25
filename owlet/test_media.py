@@ -145,6 +145,7 @@ class MediaTests(TestCase):
         for slug, variant in media.variants.items():
             self.assertEqual(variant["key"], f"{prefix}-{slug}.webp")
         self.assertEqual(media.alt, "نمونه")
+        self.assertEqual(media.original_name, "private-name.png")
         self.assertEqual(set(media.variants), {"thumb", "medium", "large"})
         with Image.open(Path(self.directory.name) / media.storage_key) as image:
             self.assertFalse(image.getexif())
@@ -224,7 +225,8 @@ class MediaTests(TestCase):
         content = image_upload().read()
         with patch("owlet.media_uploads.upload_dir", return_value=Path(self.directory.name)):
             response = self.client.post(endpoint, {
-                "size": len(content), "optimize": False, "generate_sizes": False
+                "size": len(content), "name": "optimized.webp", "original_name": "my-photo.png",
+                "optimize": False, "generate_sizes": False
             }, content_type="application/json")
             self.assertEqual(response.status_code, 200)
             token = response.json()["token"]
@@ -235,8 +237,15 @@ class MediaTests(TestCase):
             self.assertEqual(self.client.put(endpoint, content, content_type="application/octet-stream", **headers).status_code, 409)
             response = self.client.post(endpoint, HTTP_X_UPLOAD_TOKEN=token)
             self.assertEqual(response.status_code, 201)
+            self.assertEqual(response.json()["name"], "my-photo.png")
             self.assertTrue(Media.objects.filter(pk=response.json()["id"]).exists())
             self.assertFalse(list(Path(self.directory.name).glob("*.part")))
+            media_id = response.json()["id"]
+            with self.captureOnCommitCallbacks(execute=True):
+                cancelled = self.client.delete(endpoint, HTTP_X_UPLOAD_TOKEN=token)
+                self.assertEqual(cancelled.status_code, 200)
+                self.assertFalse(Media.objects.filter(pk=media_id).exists())
+            self.assertFalse(list(Path(self.directory.name).glob("*.result")))
 
     def test_delete_removes_record_and_all_files_after_commit(self):
         media = save_media(image_upload())

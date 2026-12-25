@@ -10,10 +10,11 @@ from django.core.files import File
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
-from .media_service import MAX_BYTES, MAX_FILE_BYTES, MediaError, save_media, save_file
+from .media_service import MAX_BYTES, MAX_FILE_BYTES, MediaError, delete_media, save_media, save_file
+from .models import Media
 from .media_views import allowed, denied, error, serialize
 
-CHUNK_BYTES = 10 * 1024
+CHUNK_BYTES = 1024 * 1024
 FILE_CHUNK_BYTES = 1024 * 1024
 SALT = "owlet.gallery.upload"
 LIFETIME = 7200
@@ -27,7 +28,7 @@ def upload_dir():
 
 def cleanup_expired(directory):
     cutoff = time.time() - LIFETIME
-    for path in directory.glob("*.part"):
+    for path in (*directory.glob("*.part"), *directory.glob("*.result")):
         try:
             if path.stat().st_mtime < cutoff:
                 path.unlink()
@@ -48,6 +49,9 @@ def upload_chunk(request):
             size = data["size"]
             name = data.get("name", "")
             if not isinstance(name, str) or len(name) > 255:
+                raise ValueError
+            original_name = data.get("original_name", name)
+            if not isinstance(original_name, str) or len(original_name) > 255:
                 raise ValueError
             image = not name or Path(name).suffix.lower() in (".jpg", ".jpeg", ".png", ".webp")
             if type(size) is not int or not 0 < size <= (MAX_BYTES if image else MAX_FILE_BYTES):
@@ -72,7 +76,7 @@ def upload_chunk(request):
                 pass
         except FileExistsError:
             return error("دوباره تلاش کنید.", 409)
-        token = signing.dumps({"id": ident, "user": request.user.pk, "size": size, "name": name, "image": image,
+        token = signing.dumps({"id": ident, "user": request.user.pk, "size": size, "name": name, "original_name": original_name, "image": image,
                                "optimize": data["optimize"], "generate_sizes": data["generate_sizes"],
                                "prepared_image": prepared},
                               salt=SALT)
@@ -85,17 +89,25 @@ def upload_chunk(request):
     except (signing.BadSignature, ValueError, KeyError, TypeError):
         return error("نشست آپلود نامعتبر یا منقضی شده است.", 400)
     lock = path.with_suffix(".lock")
+    receipt = path.with_suffix(".result")
     try:
         fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         os.close(fd)
     except FileExistsError:
         return error("آپلود هم‌زمان مجاز نیست.", 409)
     try:
+        if request.method == "DELETE":
+            if receipt.exists():
+                media_id = uuid.UUID(receipt.read_text(encoding="ascii"))
+                try:
+                    delete_media(media_id)
+                except Media.DoesNotExist:
+                    pass
+                receipt.unlink(missing_ok=True)
+            path.unlink(missing_ok=True)
+            return JsonResponse({"ok": True})
         if not path.exists():
             return error("نشست آپلود پیدا نشد.", 404)
-        if request.method == "DELETE":
-            path.unlink()
-            return JsonResponse({"ok": True})
         if request.method == "PUT":
             try:
                 offset = int(request.headers.get("X-Upload-Offset", "-1"))
@@ -119,7 +131,7 @@ def upload_chunk(request):
                 if info.get("image", True):
                     media = save_media(upload, optimize=info["optimize"],
                                        generate_sizes=info["generate_sizes"], uploaded_by=request.user,
-                                       prepared=info.get("prepared_image"))
+                                       prepared=info.get("prepared_image"), original_name=info.get("original_name") or info["name"])
                 else:
                     import json
                     try:
@@ -132,6 +144,7 @@ def upload_chunk(request):
                     except (ValueError, TypeError):
                         return error("پیش‌نمایش نامعتبر است.")
                     media = save_file(upload, info["name"], thumbnail, uploaded_by=request.user)
+            receipt.write_text(str(media.pk), encoding="ascii")
             return JsonResponse(serialize(media), status=201)
         except MediaError as exc:
             return error(str(exc))

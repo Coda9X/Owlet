@@ -1147,9 +1147,12 @@
       .desktop-toggle { display: none; }
       .mobile-toggle { display: inline-flex; }
       body > aside {
+        z-index: 60;
         transform: translateX(100%);
+        transition: transform var(--dur-drawer, 320ms) var(--ease-drawer, ease);
         box-shadow: var(--shadow-flyout);
       }
+      .mobile-backdrop { z-index: 50; }
       #mobile-nav:checked ~ aside {
         transform: translateX(0);
       }
@@ -1197,4 +1200,15 @@
         color: var(--accent);
       }
       aside nav details > ul > li > ul::before { display: none; }
+    }
+
+    @media (max-width: 1024px) and (prefers-reduced-motion: reduce) {
+      body > aside {
+        transform:none; opacity:0; visibility:hidden;
+        transition:opacity var(--dur-modal, 250ms) var(--ease-out, ease-out), visibility 0s var(--dur-modal, 250ms);
+      }
+      #mobile-nav:checked ~ aside {
+        transform:none; opacity:1; visibility:visible;
+        transition:opacity var(--dur-modal, 250ms) var(--ease-out, ease-out), visibility 0s;
+      }
     }

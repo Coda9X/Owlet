@@ -249,7 +249,9 @@ def clean_encoded_image(raw, fmt):
 
 
 @transaction.atomic
-def save_media(upload, alt="", optimize=None, generate_sizes=None, uploaded_by=None, prepared=False):
+def save_media(upload, alt="", optimize=None, generate_sizes=None, uploaded_by=None, prepared=False, original_name=None):
+    name = original_name if original_name is not None else upload.name
+    name = re.sub(r"[\x00-\x1f\x7f]", "", name.replace("\\", "/").split("/")[-1])[:255]
     alt = single_line(alt).strip()
     if len(alt) > 128:
         raise MediaError("متن جایگزین بیش از ۱۲۸ نویسه است.")
@@ -292,7 +294,7 @@ def save_media(upload, alt="", optimize=None, generate_sizes=None, uploaded_by=N
                 continue
             try:
                 with transaction.atomic():
-                    media = Media.objects.create(id=ident, storage_key=keys["original"], alt=alt, uploaded_by=uploaded_by,
+                    media = Media.objects.create(id=ident, storage_key=keys["original"], original_name=name, alt=alt, uploaded_by=uploaded_by,
                                                  width=image.width, height=image.height,
                                                  size=len(outputs["original"][2]))
                 break

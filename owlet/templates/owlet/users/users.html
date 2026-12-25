@@ -36,12 +36,20 @@
         
         <div class="table-wrap">
           <table class="table">
+            <colgroup>
+              <col class="users-col-check">
+              <col class="users-col-user">
+              <col class="users-col-name">
+              <col>
+              <col class="users-col-actions">
+            </colgroup>
             <thead>
               <tr>
-                <th style="width:48px; text-align:center;"><input class="checkbox" type="checkbox" id="checkAll" aria-label="انتخاب همه" /></th>
-                <th style="width:55%;">کاربر</th>
+                <th style="text-align:center;"><input class="checkbox" type="checkbox" id="checkAll" aria-label="انتخاب همه" /></th>
+                <th>کاربر</th>
+                <th>نام</th>
                 <th>آخرین ورود</th>
-                <th style="width:96px; text-align:center;" aria-label="عملیات"></th>
+                <th style="text-align:center;" aria-label="عملیات"></th>
               </tr>
             </thead>
             <tbody id="usersBody"></tbody>

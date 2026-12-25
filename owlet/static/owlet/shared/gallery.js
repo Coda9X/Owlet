@@ -1,5 +1,7 @@
 /* Gallery UI. Image previews stay in the browser until an explicit upload. */
 window.OwletGallery = (() => {
+    // Enable local-only preview mode when testing the upload animation.
+    const previewUploadsOnly = false;
     const brokenSprite = document.currentScript.dataset.brokenSprite;
     const defaults = {optimize:true, generate_sizes:true, output_format:"webp", quality:80,
         max_width:1024, sizes:[]};
@@ -8,6 +10,9 @@ window.OwletGallery = (() => {
     const icon = path => '<svg class="gallery-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">' + path + '</svg>';
     const spriteIcon = name => '<svg class="gallery-icon panel-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="' + brokenSprite + '#' + name + '"></use></svg>';
     const actionSpriteIcon = name => '<svg class="gallery-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="' + brokenSprite + '#' + name + '"></use></svg>';
+    const showCancelLabel = button => {
+        button.innerHTML = actionSpriteIcon("close-circle") + '<span>کنسل کن</span>';
+    };
     const uploadIcon = icon('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><path d="M12 3v12"/>');
     async function showProtectedImage(image, url) {
         try {
@@ -30,6 +35,49 @@ window.OwletGallery = (() => {
     }, {rootMargin:"200px"});
     // Small, cached canvases keep the preview inexpensive even for large uploads.
     const uploadPreview = window.PanelUploadPreview;
+    let fileIconSymbol;
+    function loadFileIconSymbol() {
+        if (!fileIconSymbol) fileIconSymbol = fetch(brokenSprite).then(response => {
+            if (!response.ok) throw new Error("File icon unavailable");
+            return response.text();
+        }).then(source => {
+            const symbol = new DOMParser().parseFromString(source, "image/svg+xml").getElementById("file-smile");
+            if (!symbol) throw new Error("File icon unavailable");
+            return symbol;
+        }).catch(error => { fileIconSymbol = null; throw error; });
+        return fileIconSymbol;
+    }
+    async function prepareDocumentPreview(image, signal) {
+        // Rasterize the same placeholder used by gallery tiles for the shared scan renderer.
+        const placeholder = document.createElement("span");
+        placeholder.className = "gallery-file-placeholder";
+        image.parentElement.append(placeholder);
+        const style = getComputedStyle(placeholder);
+        const background = style.backgroundColor, foreground = style.color;
+        placeholder.remove();
+        const symbol = await loadFileIconSymbol();
+        if (signal.aborted) return false;
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", symbol.getAttribute("viewBox") || "0 0 24 24");
+        svg.setAttribute("width", "128"); svg.setAttribute("height", "128");
+        svg.setAttribute("color", foreground);
+        for (const child of symbol.childNodes) svg.append(document.importNode(child, true));
+        const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], {type:"image/svg+xml"}));
+        try {
+            const iconImage = new Image();
+            iconImage.src = url;
+            await iconImage.decode();
+            if (signal.aborted) return false;
+            const thumbnail = document.createElement("canvas");
+            thumbnail.width = thumbnail.height = 512;
+            const ctx = thumbnail.getContext("2d");
+            ctx.fillStyle = background; ctx.fillRect(0, 0, 512, 512);
+            ctx.drawImage(iconImage, 192, 192, 128, 128);
+            image.src = thumbnail.toDataURL("image/png");
+            await image.decode();
+            return !signal.aborted;
+        } finally { URL.revokeObjectURL(url); }
+    }
     // Avoid flattening animation or changing embedded color profiles in Canvas.
     async function canPrepareImage(file) {
         const bytes = new Uint8Array(await file.arrayBuffer());
@@ -500,6 +548,8 @@ window.OwletGallery = (() => {
             '<button type="button" role="tab" data-tab="settings" aria-selected="false">' + spriteIcon('tuning') + '<span class="gallery-tab-label">تنظیمات بهینه‌سازی</span></button></div>' +
             '<section data-panel="library" class="gallery-library"><div class="gallery-toolbar">' +
             '<label class="gallery-search">' + spriteIcon('magnifier') + '<input class="input" type="search" placeholder="جستجو.." aria-label="جستجوی رسانه"></label>' +
+            '<div class="gallery-selection-tools"><button type="button" class="btn btn--secondary gallery-selection-toggle" data-select-mode aria-label="انتخاب چندتایی" aria-pressed="false" data-tip="انتخاب چندتایی · Ctrl + کلیک یا کلیک و کشیدن موس">' + actionSpriteIcon('gallery-check') + '</button>' +
+            '<div class="gallery-selection-reveal" inert aria-hidden="true"><button type="button" class="btn gallery-selection-delete" data-select-delete data-action-composed aria-label="حذف انتخاب‌شده‌ها" data-tip="حذف انتخاب‌شده‌ها">' + PanelActions.trash + '<span class="badge badge--plain badge--compact gallery-selection-count" aria-hidden="true" hidden>۰</span></button></div></div>' +
             '<div class="gallery-select"><select data-format aria-label="فرمت فایل"><option value="">همه فرمت‌ها</option><option value="webp">WebP</option><option value="jpeg">JPEG</option><option value="png">PNG</option><option value="video">ویدیو</option><option value="audio">صوت</option><option value="file">سایر فایل‌ها</option></select></div></div>' +
             '<div class="pager gallery-pager-top"></div><div class="gallery-grid"></div><div class="pager gallery-pager"></div></section>' +
             '<section data-panel="upload" class="gallery-upload" hidden><div class="gallery-upload-pad">' +
@@ -517,6 +567,116 @@ window.OwletGallery = (() => {
         const error = find(".gallery-error");
         const zone = find(".gallery-dropzone"), fileInput = zone.querySelector("input");
         const queue = find(".gallery-upload-list"), grid = find(".gallery-grid");
+        const selectModeButton = find("[data-select-mode]"), selectDelete = find("[data-select-delete]");
+        const selectReveal = find(".gallery-selection-reveal");
+        const selectedMedia = new Set();
+        const selectionEvents = new AbortController();
+        let selectionMode = false, suppressTileClick = false, canDeleteSelection = false;
+        function renderSelection() {
+            selectModeButton.setAttribute("aria-pressed", String(selectionMode));
+            grid.classList.toggle("is-selection-mode", selectionMode);
+            const showDelete = selectionMode && canDeleteSelection;
+            selectReveal.classList.toggle("is-open", showDelete);
+            selectReveal.inert = !showDelete;
+            selectReveal.setAttribute("aria-hidden", String(!showDelete));
+            selectDelete.disabled = !selectedMedia.size;
+            selectDelete.setAttribute("aria-label", "حذف " + fa(selectedMedia.size) + " رسانه انتخاب‌شده");
+            const count = selectDelete.querySelector(".gallery-selection-count");
+            count.textContent = fa(selectedMedia.size);
+            count.hidden = !selectedMedia.size;
+            const order = new Map(Array.from(selectedMedia, (id, index) => [id, index + 1]));
+            grid.querySelectorAll(".gallery-tile-wrap[data-media-id]").forEach(tile => {
+                const index = order.get(tile.dataset.mediaId);
+                tile.classList.toggle("is-selected", Boolean(index));
+                tile.querySelector(".gallery-tile").setAttribute("aria-pressed", String(Boolean(index)));
+                tile.querySelector(".gallery-selection-index").textContent = index ? fa(index) : "";
+            });
+        }
+        function toggleMedia(id) {
+            selectionMode = true;
+            if (selectedMedia.has(id)) selectedMedia.delete(id);
+            else selectedMedia.add(id);
+            renderSelection();
+        }
+        let selectionDrag = null;
+        const updateSelectionModifier = event => {
+            grid.classList.toggle("is-selection-modifier", event.ctrlKey || event.metaKey);
+        };
+        window.addEventListener("keydown", updateSelectionModifier, {signal:selectionEvents.signal});
+        window.addEventListener("keyup", updateSelectionModifier, {signal:selectionEvents.signal});
+        grid.addEventListener("pointermove", updateSelectionModifier);
+        window.addEventListener("blur", () => grid.classList.remove("is-selection-modifier"), {signal:selectionEvents.signal});
+        grid.addEventListener("pointerdown", event => {
+            if (event.pointerType !== "mouse" || event.button !== 0 || event.target.closest(".gallery-tile__actions")) return;
+            const tile = event.target.closest(".gallery-tile-wrap[data-media-id]");
+            if (!tile) return;
+            selectionDrag = {pointer:event.pointerId, x:event.clientX, y:event.clientY,
+                initial:new Set(selectedMedia), active:false};
+        });
+        window.addEventListener("pointermove", event => {
+            const drag = selectionDrag;
+            if (!drag || drag.pointer !== event.pointerId || !root.isConnected) return;
+            if (!drag.active && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6) return;
+            if (!drag.active) {
+                drag.active = true; selectionMode = true;
+                grid.setPointerCapture(event.pointerId);
+                grid.classList.add("is-selecting");
+            }
+            event.preventDefault();
+            const left = Math.min(drag.x, event.clientX), right = Math.max(drag.x, event.clientX) + 1;
+            const top = Math.min(drag.y, event.clientY), bottom = Math.max(drag.y, event.clientY) + 1;
+            selectedMedia.clear();
+            drag.initial.forEach(id => selectedMedia.add(id));
+            grid.querySelectorAll(".gallery-tile-wrap[data-media-id]").forEach(tile => {
+                const rect = tile.getBoundingClientRect();
+                if (rect.left < right && rect.right > left && rect.top < bottom && rect.bottom > top)
+                    selectedMedia.add(tile.dataset.mediaId);
+            });
+            renderSelection();
+        }, {signal:selectionEvents.signal});
+        function endSelectionDrag(event) {
+            if (!selectionDrag || selectionDrag.pointer !== event.pointerId) return;
+            if (selectionDrag.active) {
+                suppressTileClick = true;
+                setTimeout(() => { suppressTileClick = false; }, 0);
+                grid.classList.remove("is-selecting");
+                if (grid.hasPointerCapture(event.pointerId)) grid.releasePointerCapture(event.pointerId);
+            }
+            selectionDrag = null;
+        }
+        window.addEventListener("pointerup", endSelectionDrag, {signal:selectionEvents.signal});
+        window.addEventListener("pointercancel", endSelectionDrag, {signal:selectionEvents.signal});
+        root.addEventListener("keydown", event => {
+            if (event.key === "Escape" && selectionMode && !document.querySelector("dialog[open]")) {
+                selectionMode = false; selectedMedia.clear(); renderSelection();
+                selectModeButton.focus();
+            }
+        });
+        selectModeButton.onclick = () => {
+            selectionMode = !selectionMode;
+            if (!selectionMode) selectedMedia.clear();
+            renderSelection();
+        };
+        selectDelete.onclick = () => {
+            if (!selectedMedia.size) return;
+            const ids = Array.from(selectedMedia);
+            const confirm = PanelModals.createConfirm({title:"حذف رسانه‌ها", parent:root,
+                message:"رسانه‌های انتخاب‌شده برای همیشه حذف می‌شوند. ادامه می‌دهید؟", confirmLabel:"حذف کن"});
+            confirm.querySelector("[data-confirm]").onclick = async event => {
+                const button = event.currentTarget;
+                button.disabled = true;
+                const failures = [];
+                for (const id of ids) {
+                    try { await api("media/" + id + "/", "DELETE"); selectedMedia.delete(id); }
+                    catch (err) { failures.push(err.message); }
+                }
+                confirm.close();
+                if (!selectedMedia.size) selectionMode = false;
+                await load();
+                renderSelection();
+                if (failures.length) error.textContent = failures.join(" · ");
+            };
+        };
         function layoutTiles() {
             const columns = getComputedStyle(grid).gridTemplateColumns.split(" ");
             const base = parseFloat(columns[0]);
@@ -598,6 +758,9 @@ window.OwletGallery = (() => {
                 const params = new URLSearchParams({page:String(page), search:search.value.trim(), format:format.value});
                 const data = await api("media/?" + params.toString());
                 if (!root.isConnected || token !== revision) return;
+                canDeleteSelection = Boolean(data.can_delete);
+                const visibleIds = new Set(data.items.map(item => String(item.id)));
+                for (const id of selectedMedia) if (!visibleIds.has(id)) selectedMedia.delete(id);
                 document.querySelector("#galleryHeaderCount").textContent = fa(data.total_media);
                 grid.replaceChildren();
                 grid.classList.remove("is-loading");
@@ -605,16 +768,17 @@ window.OwletGallery = (() => {
                 for (const media of data.items) {
                     const card = document.createElement("button");
                     card.type = "button"; card.className = "gallery-tile";
+                    card.setAttribute("aria-label", (media.alt || media.name || media.storage_key || "رسانه").trim());
                     const img = document.createElement("img");
                     img.width = media.width || 200; img.height = media.height || 200;
                     img.alt = media.alt || ""; img.draggable = false;
                     const visual = media.thumbnail_url ? img : document.createElement("span");
                     if (media.thumbnail_url) { img.dataset.contentUrl = media.thumbnail_url; imageObserver.observe(img); }
-                    else { visual.className = "gallery-file-placeholder"; visual.textContent = "▤"; }
+                    else { visual.className = "gallery-file-placeholder"; visual.innerHTML = spriteIcon("file-smile"); }
                     const overlay = document.createElement("span");
                     overlay.className = "gallery-tile__overlay";
                     const label = document.createElement("strong");
-                    label.textContent = (media.alt || media.name || "").trim();
+                    label.textContent = (media.name || "").trim();
                     const meta = document.createElement("small");
                     meta.textContent = (media.size / 1024).toFixed(1) + " KB" + (media.kind === "image" ? " · " + media.width + "×" + media.height : "");
                     if (label.textContent) overlay.append(label);
@@ -653,7 +817,11 @@ window.OwletGallery = (() => {
                                 }
                             };
                     }
-                    card.onclick = () => {
+                    card.onclick = event => {
+                        if (suppressTileClick) return;
+                        if (selectionMode || event.ctrlKey || event.metaKey) {
+                            toggleMedia(String(media.id)); return;
+                        }
                         const [dlg, body] = dialog(root, media.kind === "image" ? "جزئیات تصویر" : "جزئیات فایل", true);
                         const form = mediaDetails(body, media, data.can_delete);
                         const deleteButton = form.querySelector("[data-delete]");
@@ -666,6 +834,18 @@ window.OwletGallery = (() => {
                     };
                     const tile = document.createElement("article");
                     tile.className = "gallery-tile-wrap";
+                    tile.dataset.mediaId = String(media.id);
+                    const selectionIndex = document.createElement("span");
+                    selectionIndex.className = "badge badge--plain badge--compact gallery-selection-index";
+                    selectionIndex.setAttribute("aria-hidden", "true");
+                    card.append(selectionIndex);
+                    const corners = document.createElement("span");
+                    corners.className = "gallery-selection-corners";
+                    corners.setAttribute("aria-hidden", "true");
+                    corners.innerHTML = Array.from({length:4}, () =>
+                        '<svg viewBox="0 0 30 30" fill="none"><path d="M1.5 28 V12 Q1.5 1.5 12 1.5 H28" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>'
+                    ).join("");
+                    card.append(corners);
                     const ratio = Math.max(1, media.width || 1) / Math.max(1, media.height || 1);
                     tile.dataset.ratio = String(ratio);
                     tile.style.setProperty("--tile-span", ratio >= 1.5 ? "2" : "1");
@@ -687,6 +867,7 @@ window.OwletGallery = (() => {
                     tile.append(actions); grid.append(tile);
                 }
                 layoutTiles();
+                renderSelection();
                 if (!data.items.length) grid.innerHTML = '<div class="gallery-empty"><strong>تصویری با این مشخصات پیدا نشد</strong><span>عبارت جستجو را تغییر دهید یا تصویر جدیدی آپلود کنید.</span></div>';
                 pager.innerHTML = pagerMarkup(page, data.total, data.page_size, "تصویر");
                 if (!data.total) pager.querySelector(".pager__pill-info").textContent = fa(0) + " صفحه";
@@ -728,23 +909,25 @@ window.OwletGallery = (() => {
                     '<span></span><small role="status">در صف</small><span class="badge badge--plain badge--compact badge--overlay gallery-upload-badge" aria-hidden="true">در صف</span>' +
                     '<div class="gallery-upload-progress upload-progress" role="progressbar" aria-label="پیشرفت آپلود" aria-valuemin="0" aria-valuemax="100"><i></i></div>' +
                     '<button type="button" class="btn btn--secondary" data-retry hidden>تلاش مجدد</button>' +
-                    '<button type="button" class="btn btn--secondary" data-download hidden>دریافت خروجی</button>' +
                     '<button type="button" class="btn btn--secondary" data-original hidden>آپلود اصل</button>' +
                     '<button type="button" class="btn btn--secondary" data-remove hidden>بستن</button>';
                 row.querySelector("span").textContent = file.name;
                 row.setAttribute("aria-label", file.name);
                 const img = row.querySelector("img");
                 const canvas = row.querySelector("canvas");
-                let preview = uploadPreview(img, canvas), uploadFile = file, thumb = null, downloadUrl, imageEncoding = null;
+                let preview = uploadPreview(img, canvas), uploadFile = file, thumb = null, imageEncoding = null;
                 const imageConfig = {...config};
                 const controller = new AbortController();
                 let videoSettings;
-                const optimizeVideo = isVideo && videoToggle.checked && !prepared;
+                const optimizeVideo = isVideo && videoToggle.checked && !prepared && !previewUploadsOnly;
                 videoSettings = {...PanelVideo.defaults, ...config.video_options};
-                const processing = (async () => {
+                // Start after the tile is attached so document placeholder colors
+                // resolve from the active theme before rasterizing the icon.
+                const processing = Promise.resolve().then(async () => {
                     if (isVideo) {
                         if (optimizeVideo) row.dataset.state = "processing";
                         thumb = await PanelVideo.thumbnail(file);
+                        if (controller.signal.aborted) return null;
                         if (thumb) {
                             const url = URL.createObjectURL(thumb);
                             img.addEventListener("load", () => URL.revokeObjectURL(url), {once:true});
@@ -757,38 +940,48 @@ window.OwletGallery = (() => {
                                 badgeUpdate(Math.round(p*100)+"٪");
                                 preview.progress(p * .45);
                             }, controller.signal);
+                            if (controller.signal.aborted) return null;
                             uploadFile = new File([blob], file.name.replace(/\.[^.]*$/, "") + ".mp4", {type:"video/mp4"});
-                            downloadUrl = URL.createObjectURL(uploadFile);
-                            const link = row.querySelector("[data-download]");
-                            link.hidden = false;
-                            link.onclick = () => { const a = document.createElement("a"); a.href = downloadUrl; a.download = uploadFile.name; a.click(); };
                         }
                     } else if (isImage) {
                         const url = URL.createObjectURL(file);
                         img.onload = img.onerror = () => URL.revokeObjectURL(url);
                         img.src = url;
-                        if (optimize.checked) {
+                        if (optimize.checked && !previewUploadsOnly) {
                             row.dataset.state = "processing";
                             try {
                                 const result = await prepareImage(file, imageConfig, controller.signal);
                                 if (result) { uploadFile = result.file; imageEncoding = result.options; }
                             } catch { /* The server can process the original if Canvas is unavailable. */ }
                         }
-                    } else { canvas.hidden = true; img.hidden = true; row.classList.add("is-generic-file"); }
+                    } else {
+                        row.classList.add("is-file-preview");
+                        row.querySelector(".gallery-upload-preview").insertAdjacentHTML("beforeend", actionSpriteIcon("file-smile"));
+                        let ready = false;
+                        try { ready = await prepareDocumentPreview(img, controller.signal); } catch (_) {}
+                        if (controller.signal.aborted) return null;
+                        if (ready) {
+                            row.classList.add("has-file-scan");
+                        } else {
+                            canvas.hidden = true; img.hidden = true;
+                            row.classList.add("is-generic-file");
+                        }
+                    }
                     return null;
-                })().catch(err => err);
+                }).catch(err => err);
                 const progress = row.querySelector(".gallery-upload-progress");
                 const badge = row.querySelector(".gallery-upload-badge");
                 function badgeUpdate(value) { badge.textContent = value; }
-                badge.textContent = "10 KB/s · " + Math.ceil(file.size / (10 * 1024)) + "s";
+                badge.textContent = "در صف";
                 const removeRow = () => {
+                    if (controller.signal.aborted) return;
                     controller.abort();
-                    if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+                    preview.stop();
                     releaseUploads.delete(removeRow); row.remove(); updateQueue();
                 };
                 releaseUploads.add(removeRow);
                 row.querySelector("[data-remove]").onclick = removeRow;
-                row.querySelector("[data-remove]").textContent = "لغو";
+                showCancelLabel(row.querySelector("[data-remove]"));
                 row.querySelector("[data-remove]").hidden = false;
                 row.querySelector("[data-original]").onclick = () => {
                     uploadFile = file; imageEncoding = null; row.querySelector("[data-original]").hidden = true;
@@ -806,36 +999,66 @@ window.OwletGallery = (() => {
                     let token = "";
                     async function send(method, body, extra = {}) {
                         const response = await fetch(endpoint, {method, credentials:"same-origin",
-                            signal:method === "DELETE" ? undefined : controller.signal,
+                            signal:method === "PUT" ? controller.signal : undefined,
                             headers:{...headers, ...extra, ...(token ? {"X-Upload-Token":token} : {})}, body});
                         const result = await response.json();
-                        if (!response.ok) throw new Error(result.error || "آپلود انجام نشد.");
+                        if (!response.ok) {
+                            const error = new Error(result.error || "آپلود انجام نشد.");
+                            error.status = response.status;
+                            throw error;
+                        }
                         return result;
                     }
                     try {
-                        const processingError = await processing;
+                        let stopWaiting;
+                        const cancelled = new Promise(resolve => {
+                            stopWaiting = () => resolve(null);
+                            controller.signal.addEventListener("abort", stopWaiting, {once:true});
+                        });
+                        const processingError = await Promise.race([processing, cancelled]);
+                        controller.signal.removeEventListener("abort", stopWaiting);
+                        if (controller.signal.aborted) return;
                         if (processingError && uploadFile !== file) throw processingError;
                         if (processingError && !row.dataset.useOriginal) throw processingError;
+                        if (previewUploadsOnly) {
+                            const started = performance.now();
+                            const duration = 20000;
+                            while (root.isConnected && !controller.signal.aborted) {
+                                const fraction = Math.min(1, (performance.now() - started) / duration);
+                                const percent = Math.floor(fraction * 100);
+                                status.textContent = fa(percent) + "٪ · پیش‌نمایش";
+                                badge.textContent = "پیش‌نمایش · " + fa(percent) + "٪";
+                                progress.style.setProperty("--progress", percent + "%");
+                                progress.setAttribute("aria-valuenow", String(percent));
+                                preview.progress(fraction);
+                                if (fraction >= 1) break;
+                                await new Promise(resolve => setTimeout(resolve, 100));
+                            }
+                            if (!root.isConnected || controller.signal.aborted) return;
+                            await preview.complete();
+                            if (!root.isConnected || controller.signal.aborted) return;
+                            row.dataset.state = "preview";
+                            status.textContent = "پیش‌نمایش آزمایشی، بدون آپلود";
+                            showCancelLabel(row.querySelector("[data-remove]"));
+                            updateQueue();
+                            return;
+                        }
                         row.dataset.state = "uploading";
-                        const session = await send("POST", JSON.stringify({size:uploadFile.size, name:uploadFile.name,
+                        const session = await send("POST", JSON.stringify({size:uploadFile.size, name:uploadFile.name, original_name:file.name,
                             optimize:settings.optimize, generate_sizes:settings.sizes, prepared_image:imageEncoding}), {"Content-Type":"application/json"});
                         token = session.token;
+                        if (controller.signal.aborted) throw new Error("آپلود متوقف شد.");
                         const started = performance.now();
-                        const rateLimit = isImage ? 10 * 1024 : Infinity;
                         for (let offset = 0; offset < uploadFile.size;) {
                             if (!root.isConnected || controller.signal.aborted) throw new Error("آپلود متوقف شد.");
                             const end = Math.min(uploadFile.size, offset + session.chunk_size);
-                            // Pace bytes sent over the network to at most 10 KiB/s.
-                            const wait = started + end / rateLimit * 1000 - performance.now();
-                            if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
-                            if (!root.isConnected || controller.signal.aborted) throw new Error("آپلود متوقف شد.");
                             await send("PUT", uploadFile.slice(offset, end), {"Content-Type":"application/octet-stream",
                                 "X-Upload-Offset":String(offset)});
                             offset = end;
                             const fraction = offset / uploadFile.size, percent = Math.floor(fraction * 100);
                             const elapsed = Math.max(.001, (performance.now() - started) / 1000);
                             const speed = (offset / 1024 / elapsed).toFixed(1);
-                            const remaining = Number.isFinite(rateLimit) ? Math.ceil((uploadFile.size - offset) / rateLimit) : Math.ceil((uploadFile.size-offset) / Math.max(1, offset/elapsed));
+                            const remaining = Math.ceil((uploadFile.size-offset) / Math.max(1, offset/elapsed));
                             badge.textContent = speed + " KB/s · " + remaining + "s";
                             status.textContent = fa(percent) + "٪";
                             progress.style.setProperty("--progress", percent + "%");
@@ -843,19 +1066,31 @@ window.OwletGallery = (() => {
                             preview.progress(fraction * .95);
                         }
                         badge.textContent = "پردازش…";
-                        await send("POST", JSON.stringify({thumbnail:await PanelVideo.base64(thumb)}), {"Content-Type":"application/json"});
-                        token = "";
+                        const thumbnail = await PanelVideo.base64(thumb);
+                        if (controller.signal.aborted) throw new Error("آپلود متوقف شد.");
+                        await send("POST", JSON.stringify({thumbnail}), {"Content-Type":"application/json"});
+                        if (controller.signal.aborted) throw new Error("آپلود متوقف شد.");
                         progress.style.setProperty("--progress", "100%");
                         progress.setAttribute("aria-valuenow", "100");
                         await preview.complete();
+                        if (controller.signal.aborted) throw new Error("آپلود متوقف شد.");
+                        token = "";
                         row.dataset.state = "done"; status.textContent = "آپلود شد";
+                        row.querySelector("[data-remove]").hidden = true;
                         badge.textContent = "۱۰۰٪";
                         updateQueue(); page = 1; await load();
-                        if (isVideo) row.querySelector("[data-remove]").textContent = "بستن";
-                        else setTimeout(removeRow, 4000);
                     } catch (err) {
-                        if (token) { try { await send("DELETE"); } catch (_) {} }
+                        if (token) {
+                            for (let attempt = 0; attempt < 20; attempt++) {
+                                try { await send("DELETE"); break; }
+                                catch (cleanupError) {
+                                    if (cleanupError.status !== 409) break;
+                                    await new Promise(resolve => setTimeout(resolve, 250));
+                                }
+                            }
+                        }
                         preview.stop();
+                        if (controller.signal.aborted) return;
                         row.dataset.state = "error"; status.textContent = err.message; updateQueue();
                         retry.hidden = false; row.querySelector("[data-remove]").hidden = false;
                         if (isVideo && uploadFile === file) row.querySelector("[data-original]").hidden = false;
@@ -863,7 +1098,8 @@ window.OwletGallery = (() => {
                 };
                 row.querySelector("[data-retry]").onclick = () => {
                     if (row.querySelector("[data-original]").hidden && uploadFile === file) row.dataset.useOriginal = "1";
-                    row.querySelector("[data-remove]").hidden = true;
+                    row.querySelector("[data-remove]").hidden = false;
+                    showCancelLabel(row.querySelector("[data-remove]"));
                     row.querySelector("[data-retry]").hidden = true;
                     canvas.hidden = false;
                     preview = uploadPreview(img, canvas);
@@ -911,7 +1147,7 @@ window.OwletGallery = (() => {
         listen("blur", () => { dragDepth = 0; clearDrag(); });
         const cleanup = new MutationObserver(() => {
             if (!root.isConnected) {
-                drag.abort(); releaseUploads.forEach(release => release()); cleanup.disconnect();
+                drag.abort(); selectionEvents.abort(); releaseUploads.forEach(release => release()); cleanup.disconnect();
             }
         });
         cleanup.observe(app, {childList:true});
