@@ -589,7 +589,7 @@
     .user-toolbar-actions .btn--icon { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; }
     .user-toolbar-actions .btn--icon svg { display: block; width: 20px; height: 20px; flex: none; }
     .user-export-dialog {
-      position: fixed; inset: 0; margin: auto; width: min(448px, calc(100vw - 32px));
+      position: fixed; inset: 0 0 80px; margin: auto; width: min(448px, calc(100vw - 32px));
       max-width: none; max-height: calc(100dvh - 32px); overflow: auto;
       padding: 18px; border: 1px solid var(--border-default); border-radius: 22px;
       background: var(--bg-surface); color: var(--text-primary); box-shadow: var(--shadow-lg);
