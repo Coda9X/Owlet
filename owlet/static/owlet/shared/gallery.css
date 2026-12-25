@@ -68,6 +68,7 @@
 .media-details__facts span { color:var(--text-muted); }
 .media-details__facts > div { align-items:flex-start; justify-content:flex-start; gap:2px; padding:6px 8px; min-width:0; }
 .media-details__facts strong, .media-details__files a { overflow-wrap:anywhere; min-width:0; }
+.media-details__files a .gallery-icon { width:20px; height:20px; }
 .media-file-copy {
   position:relative; width:100%; min-width:0; padding:10px; text-align:start;
   background:var(--bg-subtle); color:var(--text-primary);

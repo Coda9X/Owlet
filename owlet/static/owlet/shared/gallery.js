@@ -236,12 +236,11 @@ window.OwletGallery = (() => {
             row.append(name, text); facts.append(row);
         }
         const files = body.querySelector(".media-details__files");
-        if (!isImage) {
-            const download = document.createElement("a");
-            download.className = "btn btn--secondary"; download.href = media.url;
-            download.download = media.name || "file"; download.textContent = "دریافت فایل";
-            files.append(download);
-        }
+        const download = document.createElement("a");
+        download.className = "btn btn--secondary"; download.href = media.url;
+        download.download = media.name || "file";
+        download.innerHTML = actionSpriteIcon("download-minimalistic") + '<span>دریافت فایل</span>';
+        files.append(download);
         for (const file of media.files || []) {
             const row = document.createElement("button");
             row.type = "button"; row.className = "media-file-copy";
