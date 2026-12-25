@@ -1,7 +1,7 @@
 /* One notification state drives the title, new-alert sound and unread reminder. */
 (() => {
     const title = document.title;
-    const reminderDelay = 5 * 60 * 1000;
+    const reminderDelay = 1 * 60 * 1000;
     let unread = 0, latestId = 0, reminder, pendingSound = false, audioContext;
 
     function unlock() {
