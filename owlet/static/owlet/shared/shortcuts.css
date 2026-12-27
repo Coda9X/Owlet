@@ -1,45 +1,56 @@
 /* Keycaps share their geometry; contexts supply the colors. */
 .keycaps {
-  display:inline-flex;
-  direction:ltr;
-  align-items:center;
-  gap:3px;
-  flex:none;
-  --key-bg:var(--bg-canvas);
-  --key-color:var(--text-secondary);
-  --key-border:var(--border-default);
+	display: inline-flex;
+	direction: ltr;
+	align-items: center;
+	gap: 3px;
+	flex: none;
+	--key-face: var(--bg-canvas);
+	--key-ring: rgb(255 255 255 / 16%);
 }
+
 .keycaps > kbd {
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  box-sizing:border-box;
-  min-width:20px;
-  height:20px;
-  margin:0;
-  padding:0 4px;
-  border:1px solid var(--key-border);
-  border-radius:4px;
-  background:var(--key-bg);
-  color:var(--key-color);
-  font:600 10px/14px system-ui, sans-serif;
-  white-space:nowrap;
+	--face: var(--key-face);
+	--light: clamp(0, (l - 0.65) * 100, 1);
+	--lip: oklch(from var(--face) calc(l - 0.08 - 0.09 * var(--light)) c h);
+	--dish: oklch(from var(--face) calc(l + 0.08 - 0.03 * var(--light)) c h);
+	--text: contrast-color(var(--face));
+
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	font-size: 0.875em;
+	vertical-align: 0.08em;
+	font-weight: 500;
+	line-height: 1;
+	min-width: 1.4em;
+	height: 1.55em;
+	padding: 0 0.35em;
+	border-radius: 0.46em;
+	color: var(--text);
+	background: linear-gradient(180deg, var(--dish) 0%, var(--face) 100%);
+	border-bottom: max(1px, 0.20em) solid var(--lip);
+	box-shadow:
+		0 min(-1px, -0.06em) var(--key-ring),
+		0 0 0 max(1px, 0.06em) var(--key-ring);
 }
+
 .btn--primary .keycaps {
-  --key-bg:rgb(0 0 0 / 20%);
-  --key-color:inherit;
-  --key-border:transparent;
-  margin-inline-start:3px;
+	--key-face: rgb(0 0 0 / 20%);
+	--key-ring: rgb(255 255 255 / 22%);
+	margin-inline-start: 3px;
 }
-.ui-tooltip:has(.keycaps) { white-space:nowrap; }
+
+.ui-tooltip:has(.keycaps) {
+	white-space: nowrap;
+}
+
 .ui-tooltip .keycaps {
-  --key-bg:rgb(148 163 184 / 20%);
-  --key-color:inherit;
-  --key-border:transparent;
+	--key-face: #334155;
+	--key-ring: rgb(255 255 255 / 14%);
 }
+
 .ui-tooltip .keycaps > kbd {
-  font-size:12px;
-  line-height:1;
-  min-width:17px;
-  height:20px;
+	font-size: 12px;
 }
