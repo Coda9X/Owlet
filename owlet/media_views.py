@@ -108,7 +108,7 @@ def video_response(request, stream, media, content_type):
 @require_http_methods(["GET", "HEAD"])
 def media_content(request, pk, variant):
     try:
-        media = Media.objects.get(pk=pk)
+        media = Media.objects.select_related("uploaded_by").get(pk=pk)
         if media.kind != "image" and not allowed(request, "view_media"):
             return denied(request)
         key = media.storage_key if variant == "original" else (media.variants or {}).get(variant, {}).get("key")
@@ -199,7 +199,7 @@ def media_detail(request, pk):
             return error("تصویر پیدا نشد.", 404)
         return JsonResponse({"ok": True, "cleanup_pending": MediaFileCleanup.objects.filter(pk=cleanup_id).exists()})
     try:
-        media = Media.objects.get(pk=pk)
+        media = Media.objects.select_related("uploaded_by").get(pk=pk)
     except Media.DoesNotExist:
         return error("تصویر پیدا نشد.", 404)
     if request.method == "POST":

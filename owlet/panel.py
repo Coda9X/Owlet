@@ -314,7 +314,7 @@ def user_detail(request, pk):
     permission = {"GET": "view", "PATCH": "change", "DELETE": "delete"}[request.method]
     if not permitted(request, permission):
         return denied(request)
-    user = User.objects.filter(pk=pk).first()
+    user = User.objects.select_related("profile__role").filter(pk=pk).first()
     if user is None:
         return failure("User not found", 404)
     if request.method == "GET":
@@ -337,7 +337,7 @@ def user_detail(request, pk):
 def user_password(request, pk):
     if not permitted(request, "change"):
         return denied(request)
-    user = User.objects.filter(pk=pk).first()
+    user = User.objects.select_related("profile__role").filter(pk=pk).first()
     if user is None:
         return failure("User not found", 404)
     if user.is_superuser and not request.user.is_superuser:

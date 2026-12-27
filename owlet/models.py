@@ -24,6 +24,10 @@ class UserProfile(models.Model):
         constraints = [
             models.CheckConstraint(condition=models.Q(phone="") | models.Q(phone__regex=r"^09[0-9]{9}$"), name="profile_phone_format"),
             models.CheckConstraint(condition=models.Q(verification__in=["verified", "pending", "rejected", "unverified"]), name="profile_verification_valid"),
+            models.UniqueConstraint(fields=["phone"], condition=~models.Q(phone=""), name="profile_phone_unique_nonempty"),
+        ]
+        indexes = [
+            models.Index(fields=["verification"], name="profile_verification_idx"),
         ]
 
 class Role(models.Model):
@@ -91,6 +95,12 @@ class Media(models.Model):
     height = models.PositiveIntegerField()
     size = models.PositiveBigIntegerField()
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["-created_at", "-id"], name="media_created_id_idx"),
+            models.Index(fields=["kind", "-created_at", "-id"], name="media_kind_created_id_idx"),
+        ]
 
 
 class MediaFileCleanup(models.Model):
