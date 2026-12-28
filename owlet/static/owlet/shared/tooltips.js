@@ -7,7 +7,10 @@
     tip.hidden = true;
     document.body.append(tip);
     document.documentElement.classList.add("has-ui-tooltips");
-    let active = null, pending = null, timer, hovered = null, focused = null, point = null;
+    const SHOW_DELAY = 250;
+    const WARM_RESET_DELAY = 2000;
+    let active = null, pending = null, timer, warmTimer = null, isWarm = false;
+    let hovered = null, focused = null, point = null;
     let topLayer = false, fallbackDialog = null;
     const supportsPopover = typeof tip.showPopover === "function";
 
@@ -28,9 +31,22 @@
             }
         }
     }
+    function clearWarmTimer() {
+        clearTimeout(warmTimer);
+        warmTimer = null;
+    }
+    function startWarmTimer() {
+        if (!isWarm) return;
+        clearWarmTimer();
+        warmTimer = setTimeout(() => {
+            warmTimer = null;
+            isWarm = false;
+        }, WARM_RESET_DELAY);
+    }
     function hide() {
         clearTimeout(timer);
         pending = null;
+        const wasActive = !!active;
         if (active) {
             const ids = (active.getAttribute("aria-describedby") || "").split(/\s+/).filter(id => id && id !== tip.id);
             if (ids.length) active.setAttribute("aria-describedby", ids.join(" "));
@@ -43,6 +59,7 @@
         active = null; point = null; tip.hidden = true;
         tip.classList.remove("ui-tooltip--in-dialog");
         tip.style.maxWidth = "";
+        if (wasActive && isWarm) startWarmTimer();
     }
     function position() {
         if (!active || !active.isConnected || !active.getClientRects().length) { hide(); return; }
@@ -77,6 +94,8 @@
     function show(node, options = {}) {
         hide();
         if (!node.isConnected) return;
+        clearWarmTimer();
+        isWarm = true;
         active = node; point = options.point || null;
         // A popover enters the browser top layer while remaining a descendant of
         // the modal for accessibility. It cannot enlarge the dialog's scroll area.
@@ -109,10 +128,16 @@
     function update() {
         const next = hovered || focused;
         if (next && (next === active || next === pending)) return;
+        if (next && isWarm) {
+            clearWarmTimer();
+            if (next.isConnected && next.getClientRects().length) show(next);
+            return;
+        }
         hide();
         if (!next) return;
+        clearWarmTimer();
         pending = next;
-        timer = setTimeout(() => { pending = null; if (next.isConnected && next.getClientRects().length) show(next); }, 300);
+        timer = setTimeout(() => { pending = null; if (next.isConnected && next.getClientRects().length) show(next); }, SHOW_DELAY);
     }
     const target = node => {
         const match = node instanceof Element ? node.closest("[data-tip]:not([data-tip-manual])") : null;
@@ -122,9 +147,17 @@
     document.addEventListener("pointerover", event => {
         if (event.pointerType !== "touch") { hovered = target(event.target); update(); }
     });
-    document.addEventListener("pointerout", event => { hovered = target(event.relatedTarget); update(); });
+    document.addEventListener("pointerout", event => {
+        if (hovered && event.relatedTarget instanceof Node && hovered.contains(event.relatedTarget)) return;
+        hovered = target(event.relatedTarget);
+        update();
+    });
     document.addEventListener("focusin", event => { focused = target(event.target); update(); });
-    document.addEventListener("focusout", event => { focused = target(event.relatedTarget); update(); });
+    document.addEventListener("focusout", event => {
+        if (focused && event.relatedTarget instanceof Node && focused.contains(event.relatedTarget)) return;
+        focused = target(event.relatedTarget);
+        update();
+    });
     document.addEventListener("keydown", event => { if (event.key === "Escape") hide(); }, true);
     document.addEventListener("scroll", position, true);
     window.addEventListener("resize", position);

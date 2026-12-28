@@ -20,14 +20,13 @@
 	align-items: center;
 	justify-content: center;
 	box-sizing: border-box;
-	font-size: 0.875em;
 	vertical-align: 0.08em;
 	font-weight: 500;
 	line-height: 1;
 	min-width: 1.4em;
 	height: 1.55em;
-	padding: 0 0.35em;
-	border-radius: 0.46em;
+	padding: 0.1em 0.35em 0 0.35em;
+	border-radius: 0.56em;
 	color: var(--text);
 	background: linear-gradient(180deg, var(--dish) 0%, var(--face) 100%);
 	border-bottom: max(1px, 0.20em) solid var(--lip);
